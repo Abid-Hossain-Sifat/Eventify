@@ -51,20 +51,19 @@ h1, h2, h3, h4 {
   color: oklch(0.99 0.01 310);
 }
 
-/* Global button and clickable cursors */
+/* Global button and clickable cursors using Tailwind directives */
 button,
 [role="button"],
 a.button,
 input[type="button"],
 input[type="submit"],
-input[type="reset"],
-.cursor-pointer {
-  cursor: pointer !important;
+input[type="reset"] {
+  @apply cursor-pointer;
 }
 
 button:disabled,
 button[disabled],
 [role="button"][aria-disabled="true"],
 [disabled] {
-  cursor: not-allowed !important;
+  @apply cursor-not-allowed;
 }
