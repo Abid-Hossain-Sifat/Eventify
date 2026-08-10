@@ -1,10 +1,11 @@
 'use client'
 
+import React, { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays, User, Mail, Lock, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarDays, User, Mail, Lock, Sparkles, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
-import { motion, Variants } from 'framer-motion'
+import { motion, Variants, AnimatePresence } from 'framer-motion'
 
 const MotionImage = motion(Image)
 
@@ -38,6 +39,100 @@ const staggerItem: Variants = {
 }
 
 export default function RegisterPage() {
+  const [profileImage, setProfileImage] = useState<string | null>(null)
+  const [tempImage, setTempImage] = useState<string | null>(null)
+  
+  // Normalized offsets (fraction of container size)
+  const [zoom, setZoom] = useState(1)
+  const [xOffsetNormalized, setXOffsetNormalized] = useState(0)
+  const [yOffsetNormalized, setYOffsetNormalized] = useState(0)
+
+  // Pixel-based offsets for modal crop container (S = 192)
+  const [tempZoom, setTempZoom] = useState(1)
+  const [tempX, setTempX] = useState(0)
+  const [tempY, setTempY] = useState(0)
+  
+  const [isEditing, setIsEditing] = useState(false)
+  const [aspectRatio, setAspectRatio] = useState(1)
+  const [isDragging, setIsDragging] = useState(false)
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
+
+  // Helper to compute bounds to prevent empty black gaps
+  const getBounds = (z: number) => {
+    const S = 192
+    const W = aspectRatio > 1 ? S * aspectRatio : S
+    const H = aspectRatio > 1 ? S : S / aspectRatio
+    const Wz = W * z
+    const Hz = H * z
+    return {
+      maxX: Math.max(0, (Wz - S) / 2),
+      maxY: Math.max(0, (Hz - S) / 2)
+    }
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const url = URL.createObjectURL(file)
+      setProfileImage(url)
+      setZoom(1)
+      setXOffsetNormalized(0)
+      setYOffsetNormalized(0)
+      setAspectRatio(1)
+    }
+  }
+
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget
+    setAspectRatio(img.naturalWidth / img.naturalHeight)
+  }
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsDragging(true)
+    setDragStart({ x: e.clientX - tempX, y: e.clientY - tempY })
+  }
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDragging) return
+    const newX = e.clientX - dragStart.x
+    const newY = e.clientY - dragStart.y
+    const { maxX, maxY } = getBounds(tempZoom)
+    setTempX(Math.max(-maxX, Math.min(maxX, newX)))
+    setTempY(Math.max(-maxY, Math.min(maxY, newY)))
+  }
+
+  const handleMouseUp = () => {
+    setIsDragging(false)
+  }
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 1) {
+      setIsDragging(true)
+      setDragStart({ x: e.touches[0].clientX - tempX, y: e.touches[0].clientY - tempY })
+    }
+  }
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!isDragging || e.touches.length !== 1) return
+    const newX = e.touches[0].clientX - dragStart.x
+    const newY = e.touches[0].clientY - dragStart.y
+    const { maxX, maxY } = getBounds(tempZoom)
+    setTempX(Math.max(-maxX, Math.min(maxX, newX)))
+    setTempY(Math.max(-maxY, Math.min(maxY, newY)))
+  }
+
+  const handleTouchEnd = () => {
+    setIsDragging(false)
+  }
+
+  // Auto-clamp when zoom changes to ensure no black gaps appear
+  React.useEffect(() => {
+    if (!tempImage) return
+    const { maxX, maxY } = getBounds(tempZoom)
+    setTempX(prev => Math.max(-maxX, Math.min(maxX, prev)))
+    setTempY(prev => Math.max(-maxY, Math.min(maxY, prev)))
+  }, [tempZoom, aspectRatio, tempImage])
+
   return (
     <main className="relative min-h-[calc(100vh-280px)] w-full flex items-center justify-center py-12 px-4 sm:px-6 md:px-8">
       {/* Soft background glows */}
@@ -93,6 +188,60 @@ export default function RegisterPage() {
                     </label>
                   ))}
                 </div>
+              </motion.div>
+
+              {/* Profile Image Uploader */}
+              <motion.div variants={staggerItem} className="flex flex-col items-center gap-2 my-2">
+                <div className="relative group">
+                  <div className="size-20 rounded-full border-2 border-dashed border-white/10 bg-white/5 flex items-center justify-center overflow-hidden hover:border-primary/30 transition-all select-none relative">
+                    {profileImage ? (
+                      <img 
+                        src={profileImage} 
+                        alt="Profile Preview" 
+                        onLoad={handleImageLoad}
+                        className="absolute pointer-events-none"
+                        style={{
+                          maxWidth: 'none',
+                          maxHeight: 'none',
+                          width: aspectRatio > 1 ? 'auto' : '100%',
+                          height: aspectRatio > 1 ? '100%' : 'auto',
+                          minWidth: '100%',
+                          minHeight: '100%',
+                          left: '50%',
+                          top: '50%',
+                          transform: `translate(-50%, -50%) scale(${zoom}) translate(${xOffsetNormalized * 80}px, ${yOffsetNormalized * 80}px)`
+                        }}
+                      />
+                    ) : (
+                      <User className="size-8 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
+                    )}
+                  </div>
+                  <label className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-primary text-white border-2 border-[#0c0a1a] cursor-pointer hover:scale-105 transition-transform shadow-md">
+                    <Upload className="size-3.5" />
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleImageChange}
+                      className="sr-only" 
+                    />
+                  </label>
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Upload Profile Photo</span>
+                {profileImage && (
+                  <Button 
+                    type="button"
+                    onClick={() => {
+                      setTempImage(profileImage)
+                      setTempZoom(zoom)
+                      setTempX(xOffsetNormalized * 192)
+                      setTempY(yOffsetNormalized * 192)
+                      setIsEditing(true)
+                    }}
+                    className="text-[10px] h-7 font-bold px-3 py-1 rounded-full border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary transition-all duration-300 shadow-[0_0_15px_rgba(168,85,247,0.25)] flex items-center gap-1 cursor-pointer mt-2"
+                  >
+                    <Sparkles className="size-3 text-primary animate-pulse" /> Reposition Photo
+                  </Button>
+                )}
               </motion.div>
 
               <motion.label variants={staggerItem} className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -202,6 +351,109 @@ export default function RegisterPage() {
         </div>
 
       </motion.div>
+
+      {/* Photo Adjust Modal */}
+      <AnimatePresence>
+        {isEditing && tempImage && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.6 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsEditing(false)}
+              className="fixed inset-0 bg-black"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-md rounded-3xl border border-white/5 bg-[#0c0a1a] p-6 shadow-2xl z-10 space-y-6"
+            >
+              <div className="text-center space-y-1">
+                <h3 className="text-lg font-bold text-white">Adjust Profile Photo</h3>
+                <p className="text-[11px] text-zinc-400 font-sans">
+                  Drag the image inside the circle to reposition.
+                </p>
+              </div>
+              
+              {/* Preview Circle */}
+              <div 
+                className={`mx-auto size-48 rounded-full border border-white/10 bg-white/5 overflow-hidden relative flex items-center justify-center select-none active:cursor-grabbing ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+              >
+                <img 
+                  src={tempImage} 
+                  alt="Crop Preview" 
+                  className="absolute pointer-events-none"
+                  style={{
+                    maxWidth: 'none',
+                    maxHeight: 'none',
+                    width: aspectRatio > 1 ? 'auto' : '100%',
+                    height: aspectRatio > 1 ? '100%' : 'auto',
+                    minWidth: '100%',
+                    minHeight: '100%',
+                    left: '50%',
+                    top: '50%',
+                    transform: `translate(-50%, -50%) scale(${tempZoom}) translate(${tempX}px, ${tempY}px)`
+                  }}
+                />
+                {/* Circular overlay border */}
+                <div className="absolute inset-0 rounded-full border-2 border-primary pointer-events-none" />
+              </div>
+
+              {/* Sliders */}
+              <div className="space-y-4 font-sans text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>Zoom</span>
+                    <span className="text-white">{Math.round(tempZoom * 100)}%</span>
+                  </div>
+                  <input 
+                    type="range" 
+                    min="1" 
+                    max="3" 
+                    step="0.02"
+                    value={tempZoom} 
+                    onChange={(e) => setTempZoom(parseFloat(e.target.value))}
+                    className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary" 
+                  />
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-2">
+                <Button 
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  variant="outline" 
+                  className="flex-1 border-white/10 bg-white/5 hover:bg-white/10 text-white cursor-pointer font-sans"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="button"
+                  onClick={() => {
+                    setProfileImage(tempImage)
+                    setZoom(tempZoom)
+                    setXOffsetNormalized(tempX / 192)
+                    setYOffsetNormalized(tempY / 192)
+                    setIsEditing(false)
+                  }}
+                  className="flex-1 bg-gradient-to-r from-primary to-fuchsia-500 hover:brightness-110 font-sans shadow-lg cursor-pointer"
+                >
+                  Apply & Save
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </main>
   )
 }
