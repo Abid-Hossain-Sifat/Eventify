@@ -50,3 +50,21 @@ h1, h2, h3, h4 {
   background: oklch(0.65 0.24 310 / 0.3);
   color: oklch(0.99 0.01 310);
 }
+
+/* Global button and clickable cursors */
+button,
+[role="button"],
+a.button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.cursor-pointer {
+  cursor: pointer !important;
+}
+
+button:disabled,
+button[disabled],
+[role="button"][aria-disabled="true"],
+[disabled] {
+  cursor: not-allowed !important;
+}
