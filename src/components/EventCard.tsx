@@ -1,16 +1,26 @@
+'use client'
+
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight, CalendarDays, MapPin, Clock3 } from 'lucide-react'
 import { EventItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
+import { motion } from 'framer-motion'
 
 export default function EventCard({ event }: { event: EventItem }) {
   return (
-    <article className="group backdrop-blur-md bg-[#0c0a18]/45 border border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] transition-all duration-300 ease-in-out hover:border-primary/30 hover:shadow-[0_12px_40px_rgba(168,85,247,0.12)] hover:-translate-y-1 overflow-hidden rounded-2xl flex flex-col h-full">
-      <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full">
-        <img
+    <motion.article 
+      whileHover={{ y: -6, scale: 1.01 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className="group backdrop-blur-md bg-[#0c0a18]/45 border border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:border-primary/30 hover:shadow-[0_12px_40px_rgba(168,85,247,0.12)] overflow-hidden rounded-2xl flex flex-col h-full"
+    >
+      <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full cursor-pointer">
+        <Image
           src={event.image}
           alt={event.title}
-          className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </Link>
@@ -53,13 +63,13 @@ export default function EventCard({ event }: { event: EventItem }) {
             ${event.price}
             <span className="ml-1 text-xs font-normal text-zinc-400 font-sans">/ ticket</span>
           </span>
-          <Link href={`/events/${event.id}`}>
-            <Button size="sm" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_2px_10px_rgba(168,85,247,0.2)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:brightness-110">
+          <Link href={`/events/${event.id}`} className="cursor-pointer">
+            <Button size="sm" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_2px_10px_rgba(168,85,247,0.2)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:brightness-110 cursor-pointer">
               Book Spot <ArrowUpRight className="size-3.5 ml-1" />
             </Button>
           </Link>
         </div>
       </div>
-    </article>
+    </motion.article>
   )
 }

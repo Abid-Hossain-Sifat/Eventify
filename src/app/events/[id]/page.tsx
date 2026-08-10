@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import Image from 'next/image'
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Minus, Plus, ShieldCheck, Star } from 'lucide-react'
 import { getEvent, events } from '@/lib/mock-events'
 import { Button } from '@/components/ui/button'
@@ -15,13 +16,22 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
 
   return (
     <main className="mx-auto max-w-[80%] py-8 lg:py-12 px-5 lg:px-8">
-      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer">
         <ArrowLeft className="size-4" />
         Back to events
       </Link>
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.4fr_.7fr]">
         <div>
-          <img src={event.image} alt={event.title} className="aspect-[1.8] w-full rounded-3xl object-cover" />
+          <div className="relative aspect-[1.8] w-full overflow-hidden rounded-3xl">
+            <Image 
+              src={event.image} 
+              alt={event.title} 
+              fill
+              sizes="(max-width: 1024px) 100vw, 70vw"
+              priority
+              className="object-cover" 
+            />
+          </div>
           <div className="mt-8">
             <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
               {event.category}
@@ -98,7 +108,7 @@ function BookingCard({ event }: { event: NonNullable<ReturnType<typeof getEvent>
           </button>
         </div>
       </div>
-      <Button className="w-full" size="lg">
+      <Button className="w-full cursor-pointer" size="lg">
         Reserve your spot
       </Button>
       <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground font-sans">

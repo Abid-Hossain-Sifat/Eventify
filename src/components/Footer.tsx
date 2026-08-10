@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Ticket, Mail, MapPin, Phone } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 const emptySubscribe = () => () => {}
 function useMounted() {
@@ -27,7 +28,13 @@ export default function Footer() {
   const mounted = useMounted()
 
   return (
-    <footer className="w-full border-t border-border bg-card text-card-foreground">
+    <motion.footer 
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.6, ease: "easeOut" }}
+      className="w-full border-t border-border bg-card text-card-foreground"
+    >
       <div className="mx-auto max-w-[80%] pt-16 pb-8 px-5 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 items-start w-full">
           {/* Logo & Description */}
@@ -101,6 +108,6 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} Eventify. All rights reserved.</p>
         </div>
       </div>
-    </footer>
+    </motion.footer>
   )
 }
