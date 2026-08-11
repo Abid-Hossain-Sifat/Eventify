@@ -2,10 +2,12 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays, User, Mail, Lock, Sparkles, Upload } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, CalendarDays, User, Mail, Lock, Sparkles, Upload, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import { motion, Variants, AnimatePresence } from 'framer-motion'
+import { toast } from 'react-toastify'
 
 const MotionImage = motion(Image)
 
@@ -39,8 +41,25 @@ const staggerItem: Variants = {
 }
 
 export default function RegisterPage() {
+  const router = useRouter()
+
+  // Form states
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [role, setRole] = useState<'USER' | 'ORGANIZER'>('USER')
+  
   const [profileImage, setProfileImage] = useState<string | null>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [tempImage, setTempImage] = useState<string | null>(null)
+  
+  // Password visibility states
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  // Status states
+  const [loading, setLoading] = useState(false)
   
   // Normalized offsets (fraction of container size)
   const [zoom, setZoom] = useState(1)
@@ -73,12 +92,114 @@ export default function RegisterPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      setSelectedFile(file)
       const url = URL.createObjectURL(file)
       setProfileImage(url)
       setZoom(1)
       setXOffsetNormalized(0)
       setYOffsetNormalized(0)
       setAspectRatio(1)
+    }
+  }
+
+  const uploadImageToImgbb = async (file: File): Promise<string | null> => {
+    const imgbbKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
+    if (!imgbbKey) {
+      toast.error("IMGBB API key is missing.", { position: "bottom-center" })
+      return null
+    }
+
+    const formData = new FormData()
+    formData.append("image", file)
+
+    try {
+      const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, {
+        method: "POST",
+        body: formData,
+      })
+
+      const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error?.message || "Upload failed")
+      }
+
+      return result.data.url
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err)
+      console.error("ImgBB upload error:", err)
+      toast.error("Avatar upload failed: " + errMsg, { position: "bottom-center" })
+      return null
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!name.trim()) {
+      toast.error("Full name is required.", { position: "bottom-center" })
+      return
+    }
+    if (!email.trim()) {
+      toast.error("Email address is required.", { position: "bottom-center" })
+      return
+    }
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters.", { position: "bottom-center" })
+      return
+    }
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match.", { position: "bottom-center" })
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      let profileImageUrl = null
+
+      if (selectedFile) {
+        profileImageUrl = await uploadImageToImgbb(selectedFile)
+        if (!profileImageUrl) {
+          setLoading(false)
+          return
+        }
+      }
+
+      const response = await fetch("http://localhost:5000/api/v1/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          role,
+          profileImage: profileImageUrl,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Registration failed")
+      }
+
+      toast.success("Account created successfully! Redirecting...", { position: "bottom-center" })
+      
+      if (data.data?.token) {
+        localStorage.setItem("token", data.data.token)
+        localStorage.setItem("user", JSON.stringify(data.data.user))
+      }
+
+      setTimeout(() => {
+        router.push("/dashboard")
+      }, 1500)
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Something went wrong."
+      toast.error(errMsg, { position: "bottom-center" })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -126,12 +247,14 @@ export default function RegisterPage() {
   }
 
   // Auto-clamp when zoom changes to ensure no black gaps appear
+  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
   React.useEffect(() => {
     if (!tempImage) return
     const { maxX, maxY } = getBounds(tempZoom)
     setTempX(prev => Math.max(-maxX, Math.min(maxX, prev)))
     setTempY(prev => Math.max(-maxY, Math.min(maxY, prev)))
   }, [tempZoom, aspectRatio, tempImage])
+  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
   return (
     <main className="relative min-h-[calc(100vh-280px)] w-full flex items-center justify-center py-12 px-4 sm:px-6 md:px-8">
@@ -168,25 +291,30 @@ export default function RegisterPage() {
               <p className="mt-1 text-sm text-zinc-400 font-sans">Find your next favorite experience.</p>
             </motion.div>
 
-            <form className="flex flex-col gap-3.5">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+
               {/* Role Toggle Pill Buttons */}
               <motion.div variants={staggerItem} className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">I am joining as</span>
                 <div className="grid grid-cols-2 gap-2 p-1 bg-white/5 border border-white/5 rounded-xl font-sans mt-0.5">
-                  {['Attendee', 'Organizer'].map((role) => (
-                    <label
-                      key={role}
-                      className="flex cursor-pointer items-center justify-center py-2 px-3 rounded-lg text-xs font-semibold transition-all border border-transparent text-zinc-400 hover:text-white has-[:checked]:bg-primary has-[:checked]:text-white has-[:checked]:shadow-sm"
-                    >
-                      <input
-                        type="radio"
-                        name="role"
-                        defaultChecked={role === 'Attendee'}
-                        className="sr-only"
-                      />
-                      {role}
-                    </label>
-                  ))}
+                  {['Attendee', 'Organizer'].map((roleName) => {
+                    const roleVal = roleName === 'Attendee' ? 'USER' : 'ORGANIZER'
+                    return (
+                      <label
+                        key={roleName}
+                        className="flex cursor-pointer items-center justify-center py-2 px-3 rounded-lg text-xs font-semibold transition-all border border-transparent text-zinc-400 hover:text-white has-[:checked]:bg-primary has-[:checked]:text-white has-[:checked]:shadow-sm"
+                      >
+                        <input
+                          type="radio"
+                          name="role"
+                          checked={role === roleVal}
+                          onChange={() => setRole(roleVal)}
+                          className="sr-only"
+                        />
+                        {roleName}
+                      </label>
+                    )
+                  })}
                 </div>
               </motion.div>
 
@@ -250,6 +378,9 @@ export default function RegisterPage() {
                   <User className="absolute left-3.5 size-4 text-zinc-500" />
                   <input
                     type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     placeholder="Alex Morgan"
                     className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                   />
@@ -262,6 +393,9 @@ export default function RegisterPage() {
                   <Mail className="absolute left-3.5 size-4 text-zinc-500" />
                   <input
                     type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                   />
@@ -274,10 +408,20 @@ export default function RegisterPage() {
                   <div className="relative flex items-center mt-1">
                     <Lock className="absolute left-3.5 size-4 text-zinc-500" />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
+                      className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 text-zinc-500 hover:text-zinc-300 focus:outline-none cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
                   </div>
                 </label>
 
@@ -286,17 +430,33 @@ export default function RegisterPage() {
                   <div className="relative flex items-center mt-1">
                     <Lock className="absolute left-3.5 size-4 text-zinc-500" />
                     <input
-                      type="password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
+                      className="h-10 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3.5 text-zinc-500 hover:text-zinc-300 focus:outline-none cursor-pointer"
+                    >
+                      {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
                   </div>
                 </label>
               </motion.div>
 
-              <motion.div variants={staggerItem} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                <Button type="submit" className="mt-2 w-full relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] hover:brightness-110 cursor-pointer">
-                  Create account <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
+              <motion.div variants={staggerItem} whileHover={{ scale: loading ? 1 : 1.02 }} whileTap={{ scale: loading ? 1 : 0.98 }}>
+                <Button 
+                  type="submit" 
+                  disabled={loading}
+                  className="mt-2 w-full relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] hover:brightness-110 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Creating account...' : (
+                    <>Create account <ArrowRight data-icon="inline-end" className="size-4 ml-1" /></>
+                  )}
                 </Button>
               </motion.div>
             </form>
