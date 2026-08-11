@@ -32,7 +32,7 @@ function CallbackContent() {
       }
 
       if (!userId) {
-        toast.error("Invalid token format received.", { position: "bottom-center" })
+        toast.error("Invalid token format received.")
         router.push('/login')
         return
       }
@@ -47,7 +47,7 @@ function CallbackContent() {
       .then(data => {
         if (data.success && data.data) {
           localStorage.setItem('user', JSON.stringify(data.data))
-          toast.success("Google Sign-In successful!", { position: "bottom-center" })
+          toast.success("Google Sign-In successful!")
           router.push('/dashboard')
         } else {
           throw new Error(data.message || "Failed to fetch profile details.")
@@ -56,11 +56,11 @@ function CallbackContent() {
       .catch(err => {
         console.error("Google Auth error:", err)
         const errMsg = err instanceof Error ? err.message : "Google authentication failed."
-        toast.error(errMsg, { position: "bottom-center" })
+        toast.error(errMsg)
         router.push('/login')
       })
     } else {
-      toast.error("Google authentication failed. No token received.", { position: "bottom-center" })
+      toast.error("Google authentication failed. No token received.")
       router.push('/login')
     }
   }, [searchParams, router])

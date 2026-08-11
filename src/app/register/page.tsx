@@ -148,7 +148,7 @@ export default function RegisterPage() {
       return
     }
     if (password !== confirmPassword) {
-      toast.error("Passwords do not match.", { position: "bottom-center" })
+      toast.error("Passwords do not match.")
       return
     }
 
@@ -185,19 +185,14 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed")
       }
 
-      toast.success("Account created successfully! Redirecting...", { position: "bottom-center" })
-      
-      if (data.data?.token) {
-        localStorage.setItem("token", data.data.token)
-        localStorage.setItem("user", JSON.stringify(data.data.user))
-      }
+      toast.success("Account created successfully! Redirecting to login...")
 
       setTimeout(() => {
-        router.push("/dashboard")
+        router.push("/login")
       }, 1500)
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Something went wrong."
-      toast.error(errMsg, { position: "bottom-center" })
+      toast.error(errMsg)
     } finally {
       setLoading(false)
     }

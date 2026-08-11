@@ -1,15 +1,59 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { CalendarDays, Menu, X, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export default function Header() {
   const pathname = usePathname()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
+  
+  // Auth states
+  const [user, setUser] = useState<{ name: string; email: string; role: string; profileImage?: string | null } | null>(null)
+  const [hasMounted, setHasMounted] = useState(false)
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+
+  useEffect(() => {
+    setHasMounted(true)
+    const storedUser = localStorage.getItem('user')
+    const storedToken = localStorage.getItem('token')
+    if (storedUser && storedToken) {
+      try {
+        setUser(JSON.parse(storedUser))
+      } catch (err) {
+        console.error("Error parsing user from localStorage:", err)
+      }
+    } else {
+      setUser(null)
+    }
+  }, [pathname])
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase()
+  }
+
+  const getProfileLink = () => {
+    if (user?.role === 'ADMIN') return '/dashboard/admin/profile'
+    if (user?.role === 'ORGANIZER') return '/dashboard/organizer/settings'
+    return '/dashboard/user/settings'
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setUser(null)
+    router.push('/login')
+  }
+
   const links = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'All events' },
@@ -51,18 +95,82 @@ export default function Header() {
           })}
         </nav>
 
+        {/* Desktop Authentication Section */}
         <div className="hidden items-center gap-4 md:flex">
-          <Link href="/login">
-            <Button variant="outline" size="sm" className="border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white transition-all">
-              <UserRound data-icon="inline-start" className="size-4" />
-              Login
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button size="sm" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_14px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:brightness-110">
-              Get Started
-            </Button>
-          </Link>
+          {hasMounted && user ? (
+            <div className="relative">
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="flex items-center gap-2.5 rounded-full hover:bg-white/5 py-1.5 px-3 transition-all cursor-pointer focus:outline-none"
+              >
+                {user.profileImage ? (
+                  <div className="relative size-8 rounded-full overflow-hidden border border-white/10">
+                    <img
+                      src={user.profileImage}
+                      alt={user.name}
+                      className="object-cover size-full"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-tr from-primary to-fuchsia-500 text-xs font-bold text-white shadow-md">
+                    {getInitials(user.name)}
+                  </div>
+                )}
+                <span className="text-sm font-medium text-zinc-300 max-w-[120px] truncate hover:text-white">
+                  {user.name}
+                </span>
+              </button>
+
+              {dropdownOpen && (
+                <>
+                  <div 
+                    className="fixed inset-0 z-10" 
+                    onClick={() => setDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-white/5 bg-[#0c0a1a]/95 backdrop-blur-xl p-2 shadow-2xl z-20 animate-fade-in">
+                    <Link 
+                      href="/dashboard" 
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex w-full items-center px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all font-sans"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link 
+                      href={getProfileLink()}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex w-full items-center px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all font-sans"
+                    >
+                      Profile
+                    </Link>
+                    <hr className="my-1 border-white/5" />
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false)
+                        handleLogout()
+                      }}
+                      className="flex w-full items-center px-4 py-2 text-sm text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all font-sans cursor-pointer text-left"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button variant="outline" size="sm" className="border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white transition-all">
+                  <UserRound data-icon="inline-start" className="size-4" />
+                  Login
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button size="sm" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_14px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:brightness-110">
+                  Get Started
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -74,6 +182,7 @@ export default function Header() {
         </button>
       </div>
 
+      {/* Mobile Drawer */}
       {open && (
         <nav className="flex flex-col gap-1 border-t border-white/5 bg-background/95 px-6 py-5 md:hidden animate-fade-in backdrop-blur-2xl">
           {links.map((link) => (
@@ -92,12 +201,61 @@ export default function Header() {
             </Link>
           ))}
           <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-white/5">
-            <Link href="/login" onClick={() => setOpen(false)} className="w-full">
-              <Button variant="outline" className="w-full border-white/10 bg-white/5">Login</Button>
-            </Link>
-            <Link href="/register" onClick={() => setOpen(false)} className="w-full">
-              <Button className="w-full bg-gradient-to-r from-primary to-fuchsia-500">Get Started</Button>
-            </Link>
+            {hasMounted && user ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5 mb-2">
+                  {user.profileImage ? (
+                    <div className="relative size-10 rounded-full overflow-hidden border border-white/10">
+                      <img
+                        src={user.profileImage}
+                        alt={user.name}
+                        className="object-cover size-full"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex size-10 items-center justify-center rounded-full bg-gradient-to-tr from-primary to-fuchsia-500 text-sm font-bold text-white shadow-md">
+                      {getInitials(user.name)}
+                    </div>
+                  )}
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-white truncate max-w-[150px]">{user.name}</span>
+                    <span className="text-xs text-zinc-400 truncate max-w-[150px]">{user.email}</span>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="rounded-xl px-4 py-2.5 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-all font-sans"
+                >
+                  Dashboard
+                </Link>
+                <Link
+                  href={getProfileLink()}
+                  onClick={() => setOpen(false)}
+                  className="rounded-xl px-4 py-2.5 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-all font-sans"
+                >
+                  Profile
+                </Link>
+                <button
+                  onClick={() => {
+                    setOpen(false)
+                    handleLogout()
+                  }}
+                  className="rounded-xl px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-all font-sans text-left cursor-pointer"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <>
+                <Link href="/login" onClick={() => setOpen(false)} className="w-full">
+                  <Button variant="outline" className="w-full border-white/10 bg-white/5">Login</Button>
+                </Link>
+                <Link href="/register" onClick={() => setOpen(false)} className="w-full">
+                  <Button className="w-full bg-gradient-to-r from-primary to-fuchsia-500">Get Started</Button>
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       )}

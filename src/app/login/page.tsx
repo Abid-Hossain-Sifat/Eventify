@@ -53,11 +53,11 @@ export default function LoginPage() {
     e.preventDefault()
 
     if (!email.trim()) {
-      toast.error("Email address is required.", { position: "bottom-center" })
+      toast.error("Email address is required.")
       return
     }
     if (!password) {
-      toast.error("Password is required.", { position: "bottom-center" })
+      toast.error("Password is required.")
       return
     }
 
@@ -78,7 +78,7 @@ export default function LoginPage() {
         throw new Error(data.message || "Login failed")
       }
 
-      toast.success("Login successful! Redirecting...", { position: "bottom-center" })
+      toast.success("Login successful! Redirecting...")
 
       if (data.data?.token) {
         localStorage.setItem("token", data.data.token)
@@ -90,7 +90,7 @@ export default function LoginPage() {
       }, 1500)
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Something went wrong."
-      toast.error(errMsg, { position: "bottom-center" })
+      toast.error(errMsg)
     } finally {
       setLoading(false)
     }

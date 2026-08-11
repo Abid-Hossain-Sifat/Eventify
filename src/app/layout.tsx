@@ -28,7 +28,7 @@ export default function RootLayout({
         </div>
         <Footer />
         <ToastContainer 
-          position="bottom-center"
+          position="top-right"
           autoClose={3000}
           hideProgressBar={false}
           newestOnTop={false}
@@ -38,7 +38,7 @@ export default function RootLayout({
           draggable
           pauseOnHover
           theme="dark"
-          toastClassName="!bg-[#0c0a1a]/95 !backdrop-blur-md !border !border-white/10 !text-white !rounded-2xl !shadow-2xl !font-sans [&_div]:!text-sm [&_div]:!text-zinc-200"
+          toastClassName="!bg-[#0c0a1a]/95 !backdrop-blur-md !border !border-primary/30 !text-white !rounded-2xl !shadow-[0_8px_32px_rgba(168,85,247,0.15)] !font-sans [&_div]:!text-sm [&_div]:!text-zinc-200"
           progressClassName="!bg-gradient-to-r !from-primary !to-fuchsia-500"
         />
       </body>
