@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useAuth } from '@/context/AuthContext'
 import {
   LayoutDashboard,
   Ticket,
@@ -24,6 +25,25 @@ export default function UserDashboardLayout({
   const pathname = usePathname()
   const router = useRouter()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const { user, loading, logout } = useAuth()
+
+  useEffect(() => {
+    if (!loading && (!user || user.role !== 'USER')) {
+      if (!user) {
+        router.push('/login')
+      } else {
+        router.push('/unauthorized')
+      }
+    }
+  }, [user, loading, router])
+
+  if (loading || !user || user.role !== 'USER') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#07070b] text-white">
+        <div className="size-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
 
   const navLinks = [
     { name: 'Dashboard', href: '/dashboard/user', icon: <LayoutDashboard className="size-5" /> },
@@ -89,9 +109,7 @@ export default function UserDashboardLayout({
         </Link>
 
         <button 
-          onClick={() => {
-            router.push('/login')
-          }}
+          onClick={logout}
           className="w-full flex items-center gap-4 px-4 py-3.5 rounded-xl font-medium text-zinc-400 hover:bg-red-950/20 hover:text-red-400 transition-colors cursor-pointer"
         >
           <LogOut className="size-5" />

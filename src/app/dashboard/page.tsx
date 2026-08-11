@@ -1,8 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect } from 'react'
 import Link from 'next/link'
 import { motion, Variants } from 'framer-motion'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/context/AuthContext'
 import {
   ShieldCheck,
   CalendarDays,
@@ -30,6 +32,22 @@ const staggerItem: Variants = {
 }
 
 export default function DashboardPortal() {
+  const router = useRouter()
+  const { user, loading } = useAuth()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login')
+    }
+  }, [user, loading, router])
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#07070b] text-white">
+        <div className="size-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
   const roles = [
     {
       title: 'Admin Command',

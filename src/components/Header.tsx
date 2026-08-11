@@ -1,36 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { CalendarDays, Menu, X, UserRound } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
 
 export default function Header() {
   const pathname = usePathname()
-  const router = useRouter()
   const [open, setOpen] = useState(false)
-  
-  // Auth states
-  const [user, setUser] = useState<{ name: string; email: string; role: string; profileImage?: string | null } | null>(null)
-  const [hasMounted, setHasMounted] = useState(false)
+  const { user, loading, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
-
-  useEffect(() => {
-    setHasMounted(true)
-    const storedUser = localStorage.getItem('user')
-    const storedToken = localStorage.getItem('token')
-    if (storedUser && storedToken) {
-      try {
-        setUser(JSON.parse(storedUser))
-      } catch (err) {
-        console.error("Error parsing user from localStorage:", err)
-      }
-    } else {
-      setUser(null)
-    }
-  }, [pathname])
 
   const getInitials = (name: string) => {
     return name
@@ -45,13 +27,6 @@ export default function Header() {
     if (user?.role === 'ADMIN') return '/dashboard/admin/profile'
     if (user?.role === 'ORGANIZER') return '/dashboard/organizer/settings'
     return '/dashboard/user/settings'
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    setUser(null)
-    router.push('/login')
   }
 
   const links = [
@@ -97,7 +72,7 @@ export default function Header() {
 
         {/* Desktop Authentication Section */}
         <div className="hidden items-center gap-4 md:flex">
-          {hasMounted && user ? (
+          {!loading && user ? (
             <div className="relative">
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -146,7 +121,7 @@ export default function Header() {
                     <button
                       onClick={() => {
                         setDropdownOpen(false)
-                        handleLogout()
+                        logout()
                       }}
                       className="flex w-full items-center px-4 py-2 text-sm text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all font-sans cursor-pointer text-left"
                     >
@@ -201,7 +176,7 @@ export default function Header() {
             </Link>
           ))}
           <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-white/5">
-            {hasMounted && user ? (
+            {!loading && user ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5 mb-2">
                   {user.profileImage ? (
@@ -239,7 +214,7 @@ export default function Header() {
                 <button
                   onClick={() => {
                     setOpen(false)
-                    handleLogout()
+                    logout()
                   }}
                   className="rounded-xl px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-all font-sans text-left cursor-pointer"
                 >

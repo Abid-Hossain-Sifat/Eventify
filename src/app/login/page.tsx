@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import { motion, Variants } from 'framer-motion'
 import { toast } from 'react-toastify'
+import { useAuth } from '@/context/AuthContext'
 
 const MotionImage = motion(Image)
 
@@ -42,6 +43,7 @@ const staggerItem: Variants = {
 
 export default function LoginPage() {
   const router = useRouter()
+  const { login } = useAuth()
   
   // State variables
   const [email, setEmail] = useState('')
@@ -69,6 +71,7 @@ export default function LoginPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       })
 
@@ -80,9 +83,8 @@ export default function LoginPage() {
 
       toast.success("Login successful! Redirecting...")
 
-      if (data.data?.token) {
-        localStorage.setItem("token", data.data.token)
-        localStorage.setItem("user", JSON.stringify(data.data.user))
+      if (data.data?.user) {
+        login(data.data.user)
       }
 
       setTimeout(() => {
