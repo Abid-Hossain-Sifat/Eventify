@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/v1/users/me', {
+      const res = await fetch(process.env.NEXT_PUBLIC_API_URL_USERS_ME || '', {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/v1/auth/logout', {
+      const res = await fetch(process.env.NEXT_PUBLIC_API_URL_AUTH_LOGOUT || '', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

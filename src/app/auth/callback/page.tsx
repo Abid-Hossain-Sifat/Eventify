@@ -11,7 +11,7 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     // Verify the Google session by calling the secure GET /users/me endpoint with credentials
-    fetch('http://localhost:5000/api/v1/users/me', {
+    fetch(process.env.NEXT_PUBLIC_API_URL_USERS_ME || '', {
       credentials: 'include'
     })
     .then(res => res.json())
