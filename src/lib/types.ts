@@ -28,3 +28,12 @@ export type EventItem = {
   createdAt: string
   updatedAt: string
 }
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  role: string
+  profileImage?: string | null
+  isSuspended: boolean
+}

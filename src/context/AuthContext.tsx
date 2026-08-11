@@ -4,14 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { getCurrentUser, logoutUser } from '@/lib/data'
-
-interface User {
-  id: string
-  name: string
-  email: string
-  role: string
-  profileImage?: string | null
-}
+import { User } from '@/lib/types'
 
 interface AuthContextType {
   user: User | null

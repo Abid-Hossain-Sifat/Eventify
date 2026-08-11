@@ -21,7 +21,14 @@ export default function AuthCallbackPage() {
       if (data.success && data.data) {
         login(data.data)
         toast.success("Google Sign-In successful!")
-        router.push('/dashboard')
+        const role = data.data.role.toLowerCase()
+        if (role === 'admin') {
+          router.push('/dashboard/admin')
+        } else if (role === 'organizer') {
+          router.push('/dashboard/organizer')
+        } else {
+          router.push('/dashboard/user')
+        }
       } else {
         throw new Error(data.message || "Session not found.")
       }

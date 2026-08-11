@@ -32,10 +32,18 @@ export default function Header() {
     return '/dashboard/user/settings'
   }
 
+  const getDashboardLink = () => {
+    if (!user) return '/dashboard'
+    const role = user.role.toLowerCase()
+    if (role === 'admin') return '/dashboard/admin'
+    if (role === 'organizer') return '/dashboard/organizer'
+    return '/dashboard/user'
+  }
+
   const links = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'All events' },
-    { href: '/dashboard', label: 'Dashboard' },
+    { href: getDashboardLink(), label: 'Dashboard' },
   ]
 
   return (
@@ -115,7 +123,7 @@ export default function Header() {
                   />
                   <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-white/5 bg-[#0c0a1a]/95 backdrop-blur-xl p-2 shadow-2xl z-20 animate-fade-in">
                     <Link 
-                      href="/dashboard" 
+                      href={getDashboardLink()} 
                       onClick={() => setDropdownOpen(false)}
                       className="flex w-full items-center px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all font-sans"
                     >
@@ -217,7 +225,7 @@ export default function Header() {
                   </div>
                 </div>
                 <Link
-                  href="/dashboard"
+                  href={getDashboardLink()}
                   onClick={() => setOpen(false)}
                   className="rounded-xl px-4 py-2.5 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-all font-sans"
                 >

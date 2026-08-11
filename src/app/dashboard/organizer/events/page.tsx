@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { getEvents, getBookings, deleteEvent } from '@/lib/data'
 import { EventItem } from '@/lib/types'
 import { toast } from 'react-toastify'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
 export default function OrganizerEventsPage() {
   const { user } = useAuth()
@@ -48,22 +49,35 @@ export default function OrganizerEventsPage() {
     fetchData()
   }, [user, refreshTrigger])
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this event? This action will soft-delete the event.")) {
-      return
-    }
+  const [modalOpen, setModalOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null)
+  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'warning' as 'danger' | 'warning' | 'info' })
 
-    try {
-      const res = await deleteEvent(id)
-      if (res?.success) {
-        toast.success("Event deleted successfully.")
-        setRefreshTrigger(prev => prev + 1)
-      } else {
-        toast.error(res?.message || "Failed to delete event.")
-      }
-    } catch (err: any) {
-      toast.error(err?.message || "An error occurred while deleting the event.")
-    }
+  const requestConfirm = (title: string, message: string, onConfirm: () => void, type: 'danger' | 'warning' | 'info' = 'warning') => {
+    setModalConfig({ title, message, type })
+    setPendingAction(() => onConfirm)
+    setModalOpen(true)
+  }
+
+  const handleDelete = (id: string) => {
+    requestConfirm(
+      "Delete Event",
+      "Are you sure you want to delete this event? This action will soft-delete the event.",
+      async () => {
+        try {
+          const res = await deleteEvent(id)
+          if (res?.success) {
+            toast.success("Event deleted successfully.")
+            setRefreshTrigger(prev => prev + 1)
+          } else {
+            toast.error(res?.message || "Failed to delete event.")
+          }
+        } catch (err: any) {
+          toast.error(err?.message || "An error occurred while deleting the event.")
+        }
+      },
+      "danger"
+    )
   }
 
   // Filter events by search term
@@ -180,6 +194,18 @@ export default function OrganizerEventsPage() {
           )}
         </div>
       </motion.div>
+
+      <ConfirmModal
+        isOpen={modalOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        onConfirm={() => {
+          if (pendingAction) pendingAction()
+          setModalOpen(false)
+        }}
+        onCancel={() => setModalOpen(false)}
+      />
     </div>
   )
 }

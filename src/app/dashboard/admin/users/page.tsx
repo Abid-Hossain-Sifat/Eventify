@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Users, UserX, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { getUsers, deleteUser } from '@/lib/data'
+import { getUsers, deleteUser, updateUser } from '@/lib/data'
 import { toast } from 'react-toastify'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([])
@@ -30,22 +31,35 @@ export default function AdminUsersPage() {
     fetchUsersList()
   }, [refreshTrigger])
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this user? This will soft-delete the user's account.")) {
-      return
-    }
+  const [modalOpen, setModalOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null)
+  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'warning' as 'danger' | 'warning' | 'info' })
 
-    try {
-      const res = await deleteUser(id)
-      if (res?.success) {
-        toast.success("User soft-deleted successfully.")
-        setRefreshTrigger(prev => prev + 1)
-      } else {
-        toast.error(res?.message || "Failed to delete user.")
-      }
-    } catch (err: any) {
-      toast.error(err?.message || "An error occurred while deleting the user.")
-    }
+  const requestConfirm = (title: string, message: string, onConfirm: () => void, type: 'danger' | 'warning' | 'info' = 'warning') => {
+    setModalConfig({ title, message, type })
+    setPendingAction(() => onConfirm)
+    setModalOpen(true)
+  }
+
+  const handleDelete = (id: string) => {
+    requestConfirm(
+      "Delete User Account",
+      "Are you sure you want to delete this user? This will soft-delete the user's account.",
+      async () => {
+        try {
+          const res = await deleteUser(id)
+          if (res?.success) {
+            toast.success("User soft-deleted successfully.")
+            setRefreshTrigger(prev => prev + 1)
+          } else {
+            toast.error(res?.message || "Failed to delete user.")
+          }
+        } catch (err: any) {
+          toast.error(err?.message || "An error occurred while deleting the user.")
+        }
+      },
+      "danger"
+    )
   }
 
   // Filter users by search term
@@ -109,7 +123,7 @@ export default function AdminUsersPage() {
                 </tr>
               ) : (
                 filteredUsers.map((u) => {
-                  const status = u.isDeleted ? 'Deleted' : 'Active'
+                  const status = u.isDeleted ? 'Deleted' : u.isSuspended ? 'Suspended' : 'Active'
                   return (
                     <tr key={u.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
                       <td className="px-5 py-4">
@@ -119,15 +133,41 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-0.5 ${
-                          u.role === 'ADMIN' 
-                            ? 'bg-rose-500/10 text-rose-400' 
-                            : u.role === 'ORGANIZER' 
-                            ? 'bg-purple-500/10 text-purple-400' 
-                            : 'bg-zinc-500/10 text-zinc-400'
-                        }`}>
-                          {u.role}
-                        </span>
+                        <select
+                          value={u.role}
+                          onChange={(e) => {
+                            const newRole = e.target.value
+                            requestConfirm(
+                              "Change User Role",
+                              `Are you sure you want to change this user's role to ${newRole}?`,
+                              async () => {
+                                try {
+                                  const res = await updateUser(u.id, { role: newRole })
+                                  if (res?.success) {
+                                    toast.success(`Role updated to ${newRole} successfully.`)
+                                    setRefreshTrigger(prev => prev + 1)
+                                  } else {
+                                    toast.error(res?.message || "Failed to update role.")
+                                  }
+                                } catch (err: any) {
+                                  toast.error(err?.message || "An error occurred while updating the role.")
+                                }
+                              },
+                              "warning"
+                            )
+                          }}
+                          className={`bg-[#0c0a1c] text-xs font-semibold rounded-lg px-2 py-1.5 border outline-none focus:border-purple-500 cursor-pointer ${
+                            u.role === 'ADMIN' 
+                              ? 'text-rose-400 border-rose-500/20' 
+                              : u.role === 'ORGANIZER' 
+                              ? 'text-purple-400 border-purple-500/20' 
+                              : 'text-zinc-400 border-zinc-500/20'
+                          }`}
+                        >
+                          <option value="USER" className="text-zinc-400 bg-[#0c0a1c]">USER</option>
+                          <option value="ORGANIZER" className="text-purple-400 bg-[#0c0a1c]">ORGANIZER</option>
+                          <option value="ADMIN" className="text-rose-400 bg-[#0c0a1c]">ADMIN</option>
+                        </select>
                       </td>
                       <td className="px-5 py-4 text-zinc-400">
                         {new Date(u.createdAt).toLocaleDateString(undefined, {
@@ -138,15 +178,48 @@ export default function AdminUsersPage() {
                       </td>
                       <td className="px-5 py-4">
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          status === 'Active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                          status === 'Active' 
+                            ? 'bg-emerald-500/10 text-emerald-400' 
+                            : status === 'Suspended'
+                            ? 'bg-amber-500/10 text-amber-400'
+                            : 'bg-rose-500/10 text-rose-400'
                         }`}>
                           {status}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex gap-2">
-                          <Button variant="outline" size="sm" disabled className="border-white/5 bg-white/[0.02] text-xs cursor-not-allowed text-zinc-500">
-                            Edit Role (Soon)
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => {
+                              const actionText = u.isSuspended ? 'unsuspend' : 'suspend'
+                              requestConfirm(
+                                `${u.isSuspended ? 'Unsuspend' : 'Suspend'} User`,
+                                `Are you sure you want to ${actionText} this user?`,
+                                async () => {
+                                  try {
+                                    const res = await updateUser(u.id, { isSuspended: !u.isSuspended })
+                                    if (res?.success) {
+                                      toast.success(`User ${u.isSuspended ? 'unsuspended' : 'suspended'} successfully.`)
+                                      setRefreshTrigger(prev => prev + 1)
+                                    } else {
+                                      toast.error(res?.message || "Failed to update suspension status.")
+                                    }
+                                  } catch (err: any) {
+                                    toast.error(err?.message || "An error occurred.")
+                                  }
+                                },
+                                u.isSuspended ? "info" : "danger"
+                              )
+                            }} 
+                            className={`text-xs cursor-pointer ${
+                              u.isSuspended 
+                                ? 'border-emerald-500/20 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400' 
+                                : 'border-amber-500/20 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400'
+                            }`}
+                          >
+                            {u.isSuspended ? 'Unsuspend' : 'Suspend'}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => handleDelete(u.id)} className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer">
                             <UserX className="size-3.5 mr-1" /> Delete
@@ -161,6 +234,18 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </motion.div>
+
+      <ConfirmModal
+        isOpen={modalOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        onConfirm={() => {
+          if (pendingAction) pendingAction()
+          setModalOpen(false)
+        }}
+        onCancel={() => setModalOpen(false)}
+      />
     </div>
   )
 }

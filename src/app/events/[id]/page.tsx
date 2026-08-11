@@ -373,7 +373,7 @@ function BookingCard({ event, onBookingSuccess }: { event: EventItem; onBookingS
           <button 
             aria-label="Decrease tickets" 
             onClick={handleDecrease}
-            disabled={quantity <= 1 || isSoldOut || bookingLoading}
+            disabled={quantity <= 1 || isSoldOut || bookingLoading || user?.isSuspended}
             className="flex size-8 items-center justify-center rounded-full bg-background cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Minus className="size-4" />
@@ -382,7 +382,7 @@ function BookingCard({ event, onBookingSuccess }: { event: EventItem; onBookingS
           <button 
             aria-label="Increase tickets" 
             onClick={handleIncrease}
-            disabled={quantity >= maxSeats || isSoldOut || bookingLoading}
+            disabled={quantity >= maxSeats || isSoldOut || bookingLoading || user?.isSuspended}
             className="flex size-8 items-center justify-center rounded-full bg-background cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="size-4" />
@@ -392,17 +392,24 @@ function BookingCard({ event, onBookingSuccess }: { event: EventItem; onBookingS
       <Button 
         className="w-full cursor-pointer flex items-center justify-center gap-2" 
         size="lg" 
-        disabled={isSoldOut || bookingLoading}
+        disabled={isSoldOut || bookingLoading || user?.isSuspended}
         onClick={handleBookNow}
       >
         {bookingLoading ? (
           <div className="size-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
         ) : isSoldOut ? (
           "Sold Out"
+        ) : user?.isSuspended ? (
+          "Booking Disabled (Suspended)"
         ) : (
           "Reserve your spot"
         )}
       </Button>
+      {user?.isSuspended && (
+        <p className="mt-3 text-center text-xs text-amber-500 font-sans">
+          Your account is suspended. You cannot reserve tickets at this time.
+        </p>
+      )}
       <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground font-sans">
         <ShieldCheck className="size-4" />
         Free cancellation up to 48 hours before

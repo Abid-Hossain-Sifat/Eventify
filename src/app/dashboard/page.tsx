@@ -36,8 +36,19 @@ export default function DashboardPortal() {
   const { user, loading } = useAuth()
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login')
+    if (!loading) {
+      if (!user) {
+        router.push('/login')
+      } else {
+        const role = user.role.toLowerCase()
+        if (role === 'admin') {
+          router.push('/dashboard/admin')
+        } else if (role === 'organizer') {
+          router.push('/dashboard/organizer')
+        } else {
+          router.push('/dashboard/user')
+        }
+      }
     }
   }, [user, loading, router])
 

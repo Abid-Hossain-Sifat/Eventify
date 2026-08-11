@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { getBookings, cancelBooking } from '@/lib/data'
 import { toast } from 'react-toastify'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
 export default function UserHistoryPage() {
   const { user } = useAuth()
@@ -34,22 +35,35 @@ export default function UserHistoryPage() {
     fetchHistory()
   }, [user, refreshTrigger])
 
-  const handleCancelBooking = async (id: string) => {
-    if (!window.confirm("Are you sure you want to cancel this booking? This will restore seats to the event and mark the booking as CANCELLED.")) {
-      return
-    }
+  const [modalOpen, setModalOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null)
+  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'warning' as 'danger' | 'warning' | 'info' })
 
-    try {
-      const res = await cancelBooking(id)
-      if (res?.success) {
-        toast.success("Booking cancelled successfully.")
-        setRefreshTrigger(prev => prev + 1)
-      } else {
-        toast.error(res?.message || "Failed to cancel booking.")
-      }
-    } catch (err: any) {
-      toast.error(err?.message || "An error occurred while cancelling the booking.")
-    }
+  const requestConfirm = (title: string, message: string, onConfirm: () => void, type: 'danger' | 'warning' | 'info' = 'warning') => {
+    setModalConfig({ title, message, type })
+    setPendingAction(() => onConfirm)
+    setModalOpen(true)
+  }
+
+  const handleCancelBooking = (id: string) => {
+    requestConfirm(
+      "Cancel Booking",
+      "Are you sure you want to cancel this booking? This will restore seats to the event and mark the booking as CANCELLED.",
+      async () => {
+        try {
+          const res = await cancelBooking(id)
+          if (res?.success) {
+            toast.success("Booking cancelled successfully.")
+            setRefreshTrigger(prev => prev + 1)
+          } else {
+            toast.error(res?.message || "Failed to cancel booking.")
+          }
+        } catch (err: any) {
+          toast.error(err?.message || "An error occurred while cancelling the booking.")
+        }
+      },
+      "danger"
+    )
   }
 
   // Filter bookings by search term (event title or booking ID)
@@ -160,6 +174,18 @@ export default function UserHistoryPage() {
           )}
         </div>
       </motion.div>
+
+      <ConfirmModal
+        isOpen={modalOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        onConfirm={() => {
+          if (pendingAction) pendingAction()
+          setModalOpen(false)
+        }}
+        onCancel={() => setModalOpen(false)}
+      />
     </div>
   )
 }

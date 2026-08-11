@@ -77,11 +77,21 @@ export default function LoginPage() {
 
       if (data.data?.user) {
         login(data.data.user)
+        const role = data.data.user.role.toLowerCase()
+        setTimeout(() => {
+          if (role === 'admin') {
+            router.push("/dashboard/admin")
+          } else if (role === 'organizer') {
+            router.push("/dashboard/organizer")
+          } else {
+            router.push("/dashboard/user")
+          }
+        }, 1500)
+      } else {
+        setTimeout(() => {
+          router.push("/dashboard")
+        }, 1500)
       }
-
-      setTimeout(() => {
-        router.push("/dashboard")
-      }, 1500)
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Something went wrong."
       toast.error(errMsg)

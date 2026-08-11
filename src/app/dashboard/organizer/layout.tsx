@@ -171,6 +171,13 @@ export default function OrganizerDashboardLayout({
           </button>
         </header>
 
+        {user?.isSuspended && (
+          <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3.5 text-amber-400 text-sm font-sans flex items-center gap-2">
+            <span className="inline-block size-2 rounded-full bg-amber-500 animate-pulse" />
+            <span>Your account is suspended — some actions are disabled. Contact support.</span>
+          </div>
+        )}
+
         <main className="flex-1 p-4 md:p-6 lg:p-8">
           {children}
         </main>

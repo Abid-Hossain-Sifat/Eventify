@@ -330,10 +330,10 @@ export default function OrganizerCreateEventPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/5 flex justify-end">
+            <div className="pt-4 border-t border-white/5 flex flex-col items-end gap-2">
               <Button 
                 type="submit" 
-                disabled={submitting}
+                disabled={submitting || user?.isSuspended}
                 className="cursor-pointer bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] hover:brightness-110 flex items-center gap-2"
               >
                 {submitting ? (
@@ -341,8 +341,13 @@ export default function OrganizerCreateEventPage() {
                 ) : (
                   <PlusCircle className="size-4" />
                 )}
-                <span>Publish Event</span>
+                <span>{user?.isSuspended ? 'Publishing Disabled (Suspended)' : 'Publish Event'}</span>
               </Button>
+              {user?.isSuspended && (
+                <p className="text-xs text-amber-500 font-sans">
+                  Your account is suspended. You cannot publish events at this time.
+                </p>
+              )}
             </div>
           </form>
         </motion.div>
