@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { getCurrentUser, logoutUser } from '@/lib/data'
@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const data = await getCurrentUser()
       if (data && data.success && data.data) {
@@ -42,20 +42,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     const init = async () => {
       await refreshUser()
     }
     init()
+  }, [refreshUser])
+
+  const login = useCallback((userData: User) => {
+    setUser(userData)
   }, [])
 
-  const login = (userData: User) => {
-    setUser(userData)
-  }
-
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       const data = await logoutUser()
       if (!data || !data.success) {
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       toast.success('Logged out successfully.')
       router.push('/login')
     }
-  }
+  }, [router])
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>

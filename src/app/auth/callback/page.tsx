@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { useAuth } from '@/context/AuthContext'
@@ -9,8 +9,12 @@ import { getCurrentUser } from '@/lib/data'
 export default function AuthCallbackPage() {
   const router = useRouter()
   const { login } = useAuth()
+  const hasRun = useRef(false)
 
   useEffect(() => {
+    if (hasRun.current) return
+    hasRun.current = true
+
     // Verify the Google session by calling the secure GET /users/me endpoint
     getCurrentUser()
     .then(data => {

@@ -1,16 +1,77 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { History, Receipt, ArrowUpRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/AuthContext'
+import { getBookings, cancelBooking } from '@/lib/data'
+import { toast } from 'react-toastify'
 
 export default function UserHistoryPage() {
-  const history = [
-    { id: 'ORD-99120', title: 'Creative Campfire', date: 'Dec 05, 2025', price: '$40.00', tickets: '1 ticket', status: 'Attended' },
-    { id: 'ORD-77128', title: 'UX Design Masterclass', date: 'Nov 12, 2025', price: '$65.00', tickets: '1 ticket', status: 'Attended' },
-    { id: 'ORD-55019', title: 'Future Forward Summit', date: 'Oct 18, 2025', price: '$149.00', tickets: '1 ticket', status: 'Cancelled' },
-  ]
+  const { user } = useAuth()
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
+
+  useEffect(() => {
+    if (!user) return
+
+    const fetchHistory = async () => {
+      try {
+        const res = await getBookings({ userId: user.id })
+        if (res?.success) {
+          setBookings(res.data || [])
+        }
+      } catch (err) {
+        console.error("Error fetching booking history:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchHistory()
+  }, [user, refreshTrigger])
+
+  const handleCancelBooking = async (id: string) => {
+    if (!window.confirm("Are you sure you want to cancel this booking? This will restore seats to the event and mark the booking as CANCELLED.")) {
+      return
+    }
+
+    try {
+      const res = await cancelBooking(id)
+      if (res?.success) {
+        toast.success("Booking cancelled successfully.")
+        setRefreshTrigger(prev => prev + 1)
+      } else {
+        toast.error(res?.message || "Failed to cancel booking.")
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "An error occurred while cancelling the booking.")
+    }
+  }
+
+  // Filter bookings by search term (event title or booking ID)
+  const filteredBookings = bookings.filter(b => {
+    const term = searchTerm.toLowerCase()
+    return (
+      b.id.toLowerCase().includes(term) ||
+      (b.event?.title || '').toLowerCase().includes(term)
+    )
+  })
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-8 w-48 bg-white/5 rounded" />
+          <div className="h-4 w-64 bg-white/5 rounded" />
+        </div>
+        <div className="h-64 bg-white/5 rounded-2xl border border-white/5" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -28,41 +89,75 @@ export default function UserHistoryPage() {
           <Search className="size-4 text-zinc-500" />
           <input
             placeholder="Search booking history by order ID or event title..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="bg-transparent text-sm outline-none text-white placeholder-zinc-500 font-sans w-full"
           />
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm font-sans">
-            <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
-              <tr>
-                <th className="px-5 py-3 font-medium">Order ID</th>
-                <th className="px-5 py-3 font-medium">Event Name</th>
-                <th className="px-5 py-3 font-medium">Tickets</th>
-                <th className="px-5 py-3 font-medium">Total Price</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((order) => (
-                <tr key={order.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
-                  <td className="px-5 py-4 font-mono text-zinc-300">{order.id}</td>
-                  <td className="px-5 py-4 font-semibold text-white">{order.title}</td>
-                  <td className="px-5 py-4 text-zinc-400">{order.tickets}</td>
-                  <td className="px-5 py-4 text-white font-semibold">{order.price}</td>
-                  <td className="px-5 py-4 text-zinc-500">{order.date}</td>
-                  <td className="px-5 py-4 text-right">
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-0.5 ${
-                      order.status === 'Attended' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
-                    }`}>
-                      {order.status}
-                    </span>
-                  </td>
+          {filteredBookings.length === 0 ? (
+            <div className="p-8 text-center text-zinc-500 font-sans">
+              No booking records found.
+            </div>
+          ) : (
+            <table className="w-full min-w-[650px] text-left text-sm font-sans">
+              <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Order ID</th>
+                  <th className="px-5 py-3 font-medium">Event Name</th>
+                  <th className="px-5 py-3 font-medium">Tickets</th>
+                  <th className="px-5 py-3 font-medium">Total Price</th>
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredBookings.map((booking) => {
+                  const showCancel = booking.status === 'PENDING' || booking.status === 'CONFIRMED'
+                  return (
+                    <tr key={booking.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
+                      <td className="px-5 py-4 font-mono text-zinc-350">{booking.id.slice(0, 8).toUpperCase()}</td>
+                      <td className="px-5 py-4 font-semibold text-white">{booking.event?.title || 'N/A'}</td>
+                      <td className="px-5 py-4 text-zinc-400">{booking.quantity} {booking.quantity === 1 ? 'ticket' : 'tickets'}</td>
+                      <td className="px-5 py-4 text-white font-semibold">${booking.total.toLocaleString()}</td>
+                      <td className="px-5 py-4 text-zinc-500">
+                        {new Date(booking.createdAt).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </td>
+                      <td className="px-5 py-4">
+                        <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-0.5 ${
+                          booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
+                            ? 'bg-emerald-500/10 text-emerald-400' 
+                            : booking.status === 'PENDING'
+                            ? 'bg-amber-500/10 text-amber-400'
+                            : 'bg-rose-500/10 text-rose-400'
+                        }`}>
+                          {booking.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        {showCancel && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleCancelBooking(booking.id)}
+                            className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer"
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </motion.div>
     </div>

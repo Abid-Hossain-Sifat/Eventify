@@ -1,17 +1,90 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CalendarDays, Edit3, Trash2, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { useAuth } from '@/context/AuthContext'
+import { getEvents, getBookings, deleteEvent } from '@/lib/data'
+import { EventItem } from '@/lib/types'
+import { toast } from 'react-toastify'
 
 export default function OrganizerEventsPage() {
-  const myEvents = [
-    { id: 'neon-nights', title: 'Neon Nights Festival', date: 'Nov 07, 2026', capacity: '1200', sold: '1072', revenue: '$91,120', status: 'Published' },
-    { id: 'shape-the-day', title: 'Shape the Day', date: 'Oct 03, 2026', capacity: '150', sold: '74', revenue: '$2,368', status: 'Published' },
-    { id: 'founders-table', title: 'The Founders Table', date: 'Sep 26, 2026', capacity: '80', sold: '62', revenue: '$4,030', status: 'Draft' },
-  ]
+  const { user } = useAuth()
+  const [events, setEvents] = useState<EventItem[]>([])
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
+
+  useEffect(() => {
+    if (!user) return
+
+    const fetchData = async () => {
+      try {
+        const [eventsRes, bookingsRes] = await Promise.all([
+          getEvents({ organizerId: user.id }),
+          getBookings()
+        ])
+
+        if (eventsRes?.success) {
+          setEvents(eventsRes.data || [])
+        }
+        if (bookingsRes?.success) {
+          const allBookings = bookingsRes.data || []
+          const filtered = allBookings.filter(
+            (b: any) => b.event?.organizerId === user.id
+          )
+          setBookings(filtered)
+        }
+      } catch (err) {
+        console.error("Error loading events list:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [user, refreshTrigger])
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this event? This action will soft-delete the event.")) {
+      return
+    }
+
+    try {
+      const res = await deleteEvent(id)
+      if (res?.success) {
+        toast.success("Event deleted successfully.")
+        setRefreshTrigger(prev => prev + 1)
+      } else {
+        toast.error(res?.message || "Failed to delete event.")
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "An error occurred while deleting the event.")
+    }
+  }
+
+  // Filter events by search term
+  const filteredEvents = events.filter(event =>
+    event.title.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="h-8 w-48 bg-white/5 rounded" />
+            <div className="h-4 w-64 bg-white/5 rounded" />
+          </div>
+          <div className="h-10 w-32 bg-white/5 rounded-xl" />
+        </div>
+        <div className="h-64 bg-white/5 rounded-2xl border border-white/5" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -42,44 +115,69 @@ export default function OrganizerEventsPage() {
           <Search className="size-4 text-zinc-500" />
           <input
             placeholder="Search events by title..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="bg-transparent text-sm outline-none text-white placeholder-zinc-500 font-sans w-full"
           />
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm font-sans">
-            <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
-              <tr>
-                <th className="px-5 py-3 font-medium">Event Details</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Progress</th>
-                <th className="px-5 py-3 font-medium">Sales Revenue</th>
-                <th className="px-5 py-3 font-medium text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {myEvents.map((event) => (
-                <tr key={event.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
-                  <td className="px-5 py-4 font-semibold text-white">{event.title}</td>
-                  <td className="px-5 py-4 text-zinc-400">{event.date}</td>
-                  <td className="px-5 py-4 text-zinc-400">
-                    {event.sold} / {event.capacity} seats sold
-                  </td>
-                  <td className="px-5 py-4 text-zinc-300 font-semibold">{event.revenue}</td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="inline-flex gap-2">
-                      <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer">
-                        <Edit3 className="size-3.5 mr-1" /> Edit
-                      </Button>
-                      <Button variant="outline" size="sm" className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer">
-                        <Trash2 className="size-3.5 mr-1" /> Delete
-                      </Button>
-                    </div>
-                  </td>
+          {filteredEvents.length === 0 ? (
+            <div className="p-8 text-center text-zinc-500 font-sans">
+              No events found. Click "Add Event" to create one!
+            </div>
+          ) : (
+            <table className="w-full min-w-[650px] text-left text-sm font-sans">
+              <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Event Details</th>
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium">Progress</th>
+                  <th className="px-5 py-3 font-medium">Sales Revenue</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredEvents.map((event) => {
+                  const eventBookings = bookings.filter(b => b.eventId === event.id && (b.status === 'CONFIRMED' || b.status === 'PENDING'))
+                  const eventSold = eventBookings.reduce((acc, b) => acc + b.quantity, 0)
+                  const eventRevenue = eventBookings.reduce((acc, b) => acc + b.total, 0)
+                  
+                  return (
+                    <tr key={event.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
+                      <td className="px-5 py-4 font-semibold text-white">{event.title}</td>
+                      <td className="px-5 py-4 text-zinc-400">
+                        {new Date(event.eventDate).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </td>
+                      <td className="px-5 py-4 text-zinc-400">
+                        {eventSold} / {event.totalSeats} seats sold
+                      </td>
+                      <td className="px-5 py-4 text-zinc-300 font-semibold">${eventRevenue.toLocaleString()}</td>
+                      <td className="px-5 py-4 text-right">
+                        <div className="inline-flex gap-2">
+                          <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer">
+                            <Edit3 className="size-3.5 mr-1" /> Edit
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleDelete(event.id)}
+                            className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer"
+                          >
+                            <Trash2 className="size-3.5 mr-1" /> Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </motion.div>
     </div>

@@ -61,6 +61,35 @@ export const loginUser = async (data: object) => {
   return res.json()
 }
 
+export const getUsers = async () => {
+  const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
+  const url = meUrl.replace('/me', '')
+  const res = await apiFetch(url)
+  return res.json()
+}
+
+export const deleteUser = async (id: string) => {
+  const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
+  const url = `${meUrl.replace('/me', '')}/${id}`
+  const res = await apiFetch(url, {
+    method: 'DELETE',
+  })
+  return res.json()
+}
+
+export const updateUser = async (id: string, data: any) => {
+  const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
+  const url = `${meUrl.replace('/me', '')}/${id}`
+  const res = await apiFetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+  return res.json()
+}
+
 // Events Operations
 export interface GetEventsParams {
   category?: string
@@ -69,6 +98,7 @@ export interface GetEventsParams {
   limit?: number
   sortBy?: string
   order?: string
+  organizerId?: string
 }
 
 export const getEvents = async (params?: GetEventsParams) => {
@@ -91,6 +121,9 @@ export const getEvents = async (params?: GetEventsParams) => {
   }
   if (params?.order) {
     urlParams.append('order', params.order)
+  }
+  if (params?.organizerId) {
+    urlParams.append('organizerId', params.organizerId)
   }
 
   const query = urlParams.toString()
@@ -204,6 +237,38 @@ export const createReview = async (reviewData: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(reviewData),
+  })
+  return res.json()
+}
+
+export const deleteEvent = async (id: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const res = await apiFetch(`${baseUrl}/${id}`, {
+    method: 'DELETE',
+  })
+  return res.json()
+}
+
+export const getBookings = async (params?: { userId?: string; eventId?: string; status?: string; limit?: number }) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const bookingsUrl = baseUrl.replace('/events', '/bookings')
+  const urlParams = new URLSearchParams()
+  if (params?.userId) urlParams.append('userId', params.userId)
+  if (params?.eventId) urlParams.append('eventId', params.eventId)
+  if (params?.status) urlParams.append('status', params.status)
+  if (params?.limit) urlParams.append('limit', params.limit.toString())
+  
+  const query = urlParams.toString()
+  const finalUrl = query ? `${bookingsUrl}?${query}` : bookingsUrl
+  const res = await apiFetch(finalUrl)
+  return res.json()
+}
+
+export const cancelBooking = async (id: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const bookingsUrl = baseUrl.replace('/events', '/bookings')
+  const res = await apiFetch(`${bookingsUrl}/${id}`, {
+    method: 'DELETE',
   })
   return res.json()
 }

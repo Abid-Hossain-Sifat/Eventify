@@ -5,11 +5,14 @@ import { motion } from 'framer-motion'
 import { CalendarDays, AlertTriangle, Check, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EventItem } from '@/lib/types'
-import { getEvents } from '@/lib/data'
+import { getEvents, deleteEvent } from '@/lib/data'
+import { toast } from 'react-toastify'
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -26,7 +29,35 @@ export default function AdminEventsPage() {
       }
     }
     fetchEvents()
-  }, [])
+  }, [refreshTrigger])
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to soft-delete this event? It will no longer show up as active for bookings.")) {
+      return
+    }
+
+    try {
+      const res = await deleteEvent(id)
+      if (res?.success) {
+        toast.success("Event soft-deleted successfully.")
+        setRefreshTrigger(prev => prev + 1)
+      } else {
+        toast.error(res?.message || "Failed to delete event.")
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "An error occurred while deleting the event.")
+    }
+  }
+
+  // Filter events by search term (title, organizer name, or category name)
+  const filteredEvents = events.filter(event => {
+    const term = searchTerm.toLowerCase()
+    return (
+      event.title.toLowerCase().includes(term) ||
+      (event.organizer?.name || '').toLowerCase().includes(term) ||
+      (event.category?.name || '').toLowerCase().includes(term)
+    )
+  })
 
   return (
     <div className="space-y-6">
@@ -44,6 +75,8 @@ export default function AdminEventsPage() {
           <Search className="size-4 text-zinc-500" />
           <input
             placeholder="Search events by title, organizer, or category..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="bg-transparent text-sm outline-none text-white placeholder-zinc-500 font-sans w-full"
           />
         </div>
@@ -54,53 +87,65 @@ export default function AdminEventsPage() {
               <tr>
                 <th className="px-5 py-3 font-medium">Event Title</th>
                 <th className="px-5 py-3 font-medium">Organizer</th>
-                <th className="px-5 py-3 font-medium">Capacity</th>
+                <th className="px-5 py-3 font-medium">Seats</th>
                 <th className="px-5 py-3 font-medium">Price</th>
+                <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-zinc-500">
+                  <td colSpan={6} className="px-5 py-8 text-center text-zinc-500">
                     <div className="flex items-center justify-center gap-2">
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       Loading events...
                     </div>
                   </td>
                 </tr>
-              ) : events.length === 0 ? (
+              ) : filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-zinc-500">
+                  <td colSpan={6} className="px-5 py-8 text-center text-zinc-500">
                     No events found.
                   </td>
                 </tr>
               ) : (
-                events.map((event) => (
-                  <tr key={event.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
-                    <td className="px-5 py-4">
-                      <div>
-                        <p className="font-semibold text-white">{event.title}</p>
-                        <p className="text-xs text-zinc-500 mt-0.5">{event.category?.name || "Event"} • {new Date(event.eventDate).toLocaleDateString()}</p>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-zinc-300">{event.organizer?.name || "N/A"}</td>
-                    <td className="px-5 py-4 text-zinc-400">
-                      {event.totalSeats - event.availableSeats}/{event.totalSeats} Booked
-                    </td>
-                    <td className="px-5 py-4 text-zinc-300 font-medium">${event.price}</td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer">
-                          View Page
-                        </Button>
-                        <Button variant="outline" size="sm" className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer">
-                          <Trash2 className="size-3.5 mr-1" /> Delete
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                filteredEvents.map((event) => {
+                  const status = event.isDeleted ? 'Deleted' : event.availableSeats > 0 ? 'Active' : 'Sold Out'
+                  return (
+                    <tr key={event.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors">
+                      <td className="px-5 py-4">
+                        <div>
+                          <p className="font-semibold text-white">{event.title}</p>
+                          <p className="text-xs text-zinc-500 mt-0.5">{event.category?.name || "Event"} • {new Date(event.eventDate).toLocaleDateString()}</p>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-zinc-300">{event.organizer?.name || "N/A"}</td>
+                      <td className="px-5 py-4 text-zinc-400">
+                        {event.totalSeats - event.availableSeats} / {event.totalSeats} Booked
+                      </td>
+                      <td className="px-5 py-4 text-zinc-300 font-medium">${event.price}</td>
+                      <td className="px-5 py-4">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          status === 'Active'
+                            ? 'bg-emerald-500/10 text-emerald-400'
+                            : status === 'Sold Out'
+                            ? 'bg-amber-500/10 text-amber-400'
+                            : 'bg-zinc-500/10 text-zinc-400'
+                        }`}>
+                          {status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <div className="inline-flex gap-2">
+                          <Button variant="outline" size="sm" className="border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs cursor-pointer" onClick={() => handleDelete(event.id)}>
+                            <Trash2 className="size-3.5 mr-1" /> Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>

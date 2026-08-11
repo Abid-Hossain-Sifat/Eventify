@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion, Variants } from 'framer-motion'
 import {
@@ -9,10 +9,12 @@ import {
   Ticket,
   Percent,
   DollarSign,
-  TrendingUp,
   Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/AuthContext'
+import { getEvents, getBookings } from '@/lib/data'
+import { EventItem } from '@/lib/types'
 
 const staggerContainer: Variants = {
   initial: {},
@@ -33,18 +35,85 @@ const staggerItem: Variants = {
 }
 
 export default function OrganizerDashboardPage() {
+  const { user } = useAuth()
+  const [events, setEvents] = useState<EventItem[]>([])
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+
+    const fetchData = async () => {
+      try {
+        const [eventsRes, bookingsRes] = await Promise.all([
+          getEvents({ organizerId: user.id }),
+          getBookings()
+        ])
+
+        if (eventsRes?.success) {
+          setEvents(eventsRes.data || [])
+        }
+        if (bookingsRes?.success) {
+          // Filter bookings that belong to this organizer's events
+          const allBookings = bookingsRes.data || []
+          const filtered = allBookings.filter(
+            (b: any) => b.event?.organizerId === user.id
+          )
+          setBookings(filtered)
+        }
+      } catch (err) {
+        console.error("Error loading organizer dashboard stats:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [user])
+
+  // Calculations
+  const activeBookings = bookings.filter(b => b.status === 'CONFIRMED' || b.status === 'PENDING')
+  const seatsSold = activeBookings.reduce((acc, b) => acc + b.quantity, 0)
+  const totalCapacity = events.reduce((acc, e) => acc + e.totalSeats, 0)
+  const bookingRate = totalCapacity > 0 ? ((seatsSold / totalCapacity) * 100).toFixed(1) + '%' : '0.0%'
+  const totalRevenue = activeBookings.reduce((acc, b) => acc + b.total, 0)
+
   const stats = [
-    { label: 'Created Events', value: '8', change: '2 active', icon: CalendarDays },
-    { label: 'Tickets Sold', value: '1,280', change: '+18.4%', icon: Ticket },
-    { label: 'Booking Rate', value: '85.3%', change: '+5.2%', icon: Percent },
-    { label: 'Total Earnings', value: '$42,800', change: '+21.7%', icon: DollarSign },
+    { label: 'Created Events', value: events.length.toString(), change: `${events.filter(e => !e.isDeleted).length} active`, icon: CalendarDays },
+    { label: 'Tickets Sold', value: seatsSold.toLocaleString(), change: `From ${activeBookings.length} bookings`, icon: Ticket },
+    { label: 'Booking Rate', value: bookingRate, change: `Capacity: ${totalCapacity}`, icon: Percent },
+    { label: 'Total Earnings', value: `$${totalRevenue.toLocaleString()}`, change: 'Net revenue', icon: DollarSign },
   ]
 
-  const myEvents = [
-    { id: 'neon-nights', title: 'Neon Nights Festival', date: 'Nov 07, 2026', capacity: '1200', sold: '1072', revenue: '$91,120', status: 'Published' },
-    { id: 'shape-the-day', title: 'Shape the Day', date: 'Oct 03, 2026', capacity: '150', sold: '74', revenue: '$2,368', status: 'Published' },
-    { id: 'founders-table', title: 'The Founders Table', date: 'Sep 26, 2026', capacity: '80', sold: '62', revenue: '$4,030', status: 'Draft' },
-  ]
+  // Filter events by search term
+  const filteredEvents = events.filter(event =>
+    event.title.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  if (loading) {
+    return (
+      <div className="space-y-8 animate-pulse">
+        {/* Header Skeleton */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="h-4 w-24 bg-white/5 rounded" />
+            <div className="h-8 w-64 bg-white/5 rounded" />
+            <div className="h-4 w-48 bg-white/5 rounded" />
+          </div>
+          <div className="h-10 w-40 bg-white/5 rounded-xl" />
+        </div>
+        {/* Stats Grid Skeleton */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="h-32 bg-white/5 rounded-2xl border border-white/5" />
+          ))}
+        </div>
+        {/* Table Skeleton */}
+        <div className="h-64 bg-white/5 rounded-2xl border border-white/5" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -93,7 +162,7 @@ export default function OrganizerDashboardPage() {
               </div>
               <p className="mt-4 text-3xl font-bold text-white tracking-tight">{stat.value}</p>
               <p className="mt-2 text-xs font-semibold text-primary font-sans">
-                {stat.change} <span className="font-normal text-zinc-500">from last month</span>
+                {stat.change}
               </p>
             </motion.div>
           )
@@ -116,48 +185,71 @@ export default function OrganizerDashboardPage() {
           <Search className="size-4 text-zinc-500" />
           <input
             placeholder="Search my events..."
-            className="bg-transparent text-sm outline-none text-white placeholder-zinc-500 font-sans"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="bg-transparent text-sm outline-none text-white placeholder-zinc-500 font-sans w-full"
           />
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm font-sans">
-            <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
-              <tr>
-                <th className="px-5 py-3 font-medium">Event</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Tickets Sold</th>
-                <th className="px-5 py-3 font-medium">Gross Revenue</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {myEvents.map((event) => (
-                <tr
-                  key={event.id}
-                  className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors"
-                >
-                  <td className="px-5 py-4 font-semibold text-white">{event.title}</td>
-                  <td className="px-5 py-4 text-zinc-400">{event.date}</td>
-                  <td className="px-5 py-4 text-zinc-400">
-                    {event.sold} / {event.capacity}
-                  </td>
-                  <td className="px-5 py-4 text-zinc-400 font-medium">{event.revenue}</td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        event.status === 'Published'
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-zinc-500/10 text-zinc-400'
-                      }`}
-                    >
-                      {event.status}
-                    </span>
-                  </td>
+          {filteredEvents.length === 0 ? (
+            <div className="p-8 text-center text-zinc-500 font-sans">
+              No events found. Click "Create New Event" to get started!
+            </div>
+          ) : (
+            <table className="w-full min-w-[650px] text-left text-sm font-sans">
+              <thead className="bg-white/[0.02] text-xs text-zinc-400 border-b border-white/5">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Event</th>
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium">Tickets Sold</th>
+                  <th className="px-5 py-3 font-medium">Gross Revenue</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredEvents.map((event) => {
+                  const eventBookings = bookings.filter(b => b.eventId === event.id && (b.status === 'CONFIRMED' || b.status === 'PENDING'))
+                  const eventSold = eventBookings.reduce((acc, b) => acc + b.quantity, 0)
+                  const eventRevenue = eventBookings.reduce((acc, b) => acc + b.total, 0)
+                  const status = event.isDeleted ? 'Deleted' : event.availableSeats > 0 ? 'Active' : 'Sold Out'
+                  
+                  return (
+                    <tr
+                      key={event.id}
+                      className="border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors"
+                    >
+                      <td className="px-5 py-4 font-semibold text-white">{event.title}</td>
+                      <td className="px-5 py-4 text-zinc-400">
+                        {new Date(event.eventDate).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </td>
+                      <td className="px-5 py-4 text-zinc-400">
+                        {eventSold} / {event.totalSeats}
+                      </td>
+                      <td className="px-5 py-4 text-zinc-400 font-medium">${eventRevenue.toLocaleString()}</td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            status === 'Active'
+                              ? 'bg-emerald-500/10 text-emerald-400'
+                              : status === 'Sold Out'
+                              ? 'bg-amber-500/10 text-amber-400'
+                              : 'bg-zinc-500/10 text-zinc-400'
+                          }`}
+                        >
+                          {status}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </motion.div>
     </div>
