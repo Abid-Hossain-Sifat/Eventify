@@ -27,7 +27,20 @@ export default function RootLayout({
           {children}
         </div>
         <Footer />
-        <ToastContainer />
+        <ToastContainer 
+          position="bottom-center"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="dark"
+          toastClassName="!bg-[#0c0a1a]/95 !backdrop-blur-md !border !border-white/10 !text-white !rounded-2xl !shadow-2xl !font-sans [&_div]:!text-sm [&_div]:!text-zinc-200"
+          progressClassName="!bg-gradient-to-r !from-primary !to-fuchsia-500"
+        />
       </body>
     </html>
   )

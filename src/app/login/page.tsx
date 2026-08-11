@@ -1,10 +1,13 @@
 'use client'
 
+import React, { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays, Mail, Lock, Sparkles } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, CalendarDays, Mail, Lock, Sparkles, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import { motion, Variants } from 'framer-motion'
+import { toast } from 'react-toastify'
 
 const MotionImage = motion(Image)
 
@@ -38,6 +41,65 @@ const staggerItem: Variants = {
 }
 
 export default function LoginPage() {
+  const router = useRouter()
+  
+  // State variables
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!email.trim()) {
+      toast.error("Email address is required.", { position: "bottom-center" })
+      return
+    }
+    if (!password) {
+      toast.error("Password is required.", { position: "bottom-center" })
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const response = await fetch("http://localhost:5000/api/v1/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Login failed")
+      }
+
+      toast.success("Login successful! Redirecting...", { position: "bottom-center" })
+
+      if (data.data?.token) {
+        localStorage.setItem("token", data.data.token)
+        localStorage.setItem("user", JSON.stringify(data.data.user))
+      }
+
+      setTimeout(() => {
+        router.push("/dashboard")
+      }, 1500)
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Something went wrong."
+      toast.error(errMsg, { position: "bottom-center" })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogleLogin = () => {
+    window.location.href = "http://localhost:5000/api/v1/auth/google"
+  }
+
   return (
     <main className="relative min-h-[calc(100vh-280px)] w-full flex items-center justify-center py-12 px-4 sm:px-6 md:px-8">
       {/* Soft background glows */}
@@ -113,13 +175,16 @@ export default function LoginPage() {
               <p className="mt-1.5 text-sm text-zinc-400 font-sans">Pick up where you left off.</p>
             </motion.div>
 
-            <form className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <motion.label variants={staggerItem} className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Email Address
                 <div className="relative flex items-center mt-1">
                   <Mail className="absolute left-3.5 size-4 text-zinc-500" />
                   <input
                     type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                   />
@@ -131,16 +196,32 @@ export default function LoginPage() {
                 <div className="relative flex items-center mt-1">
                   <Lock className="absolute left-3.5 size-4 text-zinc-500" />
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
+                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-sans font-normal"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 text-zinc-500 hover:text-zinc-300 focus:outline-none cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
                 </div>
               </motion.label>
 
-              <motion.div variants={staggerItem} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                <Button type="submit" className="mt-2 w-full relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] hover:brightness-110 cursor-pointer">
-                  Log in <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
+              <motion.div variants={staggerItem} whileHover={{ scale: loading ? 1 : 1.02 }} whileTap={{ scale: loading ? 1 : 0.98 }}>
+                <Button 
+                  type="submit" 
+                  disabled={loading}
+                  className="mt-2 w-full relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] hover:brightness-110 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? "Logging in..." : (
+                    <>Log in <ArrowRight data-icon="inline-end" className="size-4 ml-1" /></>
+                  )}
                 </Button>
               </motion.div>
             </form>
@@ -152,7 +233,12 @@ export default function LoginPage() {
             </motion.div>
 
             <motion.div variants={staggerItem} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button variant="outline" className="w-full border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white transition-all font-sans font-semibold cursor-pointer">
+              <Button 
+                type="button"
+                onClick={handleGoogleLogin}
+                variant="outline" 
+                className="w-full border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white transition-all font-sans font-semibold cursor-pointer"
+              >
                 <svg className="mr-2 size-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                   <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
