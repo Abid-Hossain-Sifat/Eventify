@@ -173,9 +173,11 @@ export default function OrganizerEventsPage() {
                       <td className="px-5 py-4 text-zinc-300 font-semibold">${eventRevenue.toLocaleString()}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex gap-2">
-                          <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer">
-                            <Edit3 className="size-3.5 mr-1" /> Edit
-                          </Button>
+                          <Link href={`/dashboard/organizer/events/${event.id}/edit`}>
+                            <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer">
+                              <Edit3 className="size-3.5 mr-1" /> Edit
+                            </Button>
+                          </Link>
                           <Button 
                             variant="outline" 
                             size="sm" 

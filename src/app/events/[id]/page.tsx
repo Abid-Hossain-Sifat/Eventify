@@ -273,7 +273,7 @@ export default function EventDetailsPage() {
                         You must be logged in to leave a review.
                       </p>
                       <Link 
-                        href="/login" 
+                        href={`/login?redirect=/events/${id}`} 
                         className="inline-flex items-center justify-center h-9 rounded-xl bg-primary text-white text-xs font-semibold px-4 hover:brightness-110 transition-all cursor-pointer"
                       >
                         Log In
@@ -331,7 +331,7 @@ function BookingCard({ event, onBookingSuccess }: { event: EventItem; onBookingS
   const handleBookNow = async () => {
     if (!user) {
       toast.error("Please log in to reserve tickets.")
-      router.push('/login')
+      router.push(`/login?redirect=/events/${event.id}`)
       return
     }
 

@@ -1,8 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, Suspense } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, CalendarDays, Mail, Lock, Sparkles, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
@@ -42,8 +42,10 @@ const staggerItem: Variants = {
   }
 }
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirect = searchParams?.get('redirect')
   const { login } = useAuth()
   
   // State variables
@@ -79,7 +81,9 @@ export default function LoginPage() {
         login(data.data.user)
         const role = data.data.user.role.toLowerCase()
         setTimeout(() => {
-          if (role === 'admin') {
+          if (redirect) {
+            router.push(redirect)
+          } else if (role === 'admin') {
             router.push("/dashboard/admin")
           } else if (role === 'organizer') {
             router.push("/dashboard/organizer")
@@ -89,7 +93,11 @@ export default function LoginPage() {
         }, 1500)
       } else {
         setTimeout(() => {
-          router.push("/dashboard")
+          if (redirect) {
+            router.push(redirect)
+          } else {
+            router.push("/dashboard")
+          }
         }, 1500)
       }
     } catch (err: unknown) {
@@ -264,5 +272,17 @@ export default function LoginPage() {
 
       </motion.div>
     </main>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#070512] flex items-center justify-center text-zinc-400 font-sans animate-pulse">
+        Loading...
+      </div>
+    }>
+      <LoginFormContent />
+    </Suspense>
   )
 }

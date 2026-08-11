@@ -61,6 +61,7 @@ export const loginUser = async (data: object) => {
   return res.json()
 }
 
+
 export const getUsers = async () => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const url = meUrl.replace('/me', '')
@@ -249,7 +250,28 @@ export const deleteEvent = async (id: string) => {
   return res.json()
 }
 
-export const getBookings = async (params?: { userId?: string; eventId?: string; status?: string; limit?: number }) => {
+export const updateEvent = async (id: string, eventData: Partial<{
+  title: string
+  description: string
+  location: string
+  eventDate: string
+  price: number
+  totalSeats: number
+  image?: string
+  categoryId: string
+}>) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const res = await apiFetch(`${baseUrl}/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(eventData),
+  })
+  return res.json()
+}
+
+export const getBookings = async (params?: { userId?: string; eventId?: string; status?: string; limit?: number; from?: string; to?: string }) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const bookingsUrl = baseUrl.replace('/events', '/bookings')
   const urlParams = new URLSearchParams()
@@ -257,6 +279,8 @@ export const getBookings = async (params?: { userId?: string; eventId?: string; 
   if (params?.eventId) urlParams.append('eventId', params.eventId)
   if (params?.status) urlParams.append('status', params.status)
   if (params?.limit) urlParams.append('limit', params.limit.toString())
+  if (params?.from) urlParams.append('from', params.from)
+  if (params?.to) urlParams.append('to', params.to)
   
   const query = urlParams.toString()
   const finalUrl = query ? `${bookingsUrl}?${query}` : bookingsUrl
