@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
+import { getCurrentUser, logoutUser } from '@/lib/data'
 
 interface User {
   id: string
@@ -29,15 +30,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = async () => {
     try {
-      const res = await fetch(process.env.NEXT_PUBLIC_API_URL_USERS_ME || '', {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-      })
-
-      const data = await res.json()
-      if (res.ok && data.success && data.data) {
+      const data = await getCurrentUser()
+      if (data && data.success && data.data) {
         setUser(data.data)
       } else {
         setUser(null)
@@ -51,7 +45,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
-    refreshUser()
+    const init = async () => {
+      await refreshUser()
+    }
+    init()
   }, [])
 
   const login = (userData: User) => {
@@ -60,14 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      const res = await fetch(process.env.NEXT_PUBLIC_API_URL_AUTH_LOGOUT || '', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-      })
-      if (!res.ok) {
+      const data = await logoutUser()
+      if (!data || !data.success) {
         throw new Error('Logout failed on server')
       }
     } catch (err) {

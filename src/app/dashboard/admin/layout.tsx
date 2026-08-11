@@ -15,6 +15,7 @@ import {
   Home,
   Menu,
   X,
+  Tag,
 } from 'lucide-react'
 
 export default function AdminDashboardLayout({
@@ -48,12 +49,13 @@ export default function AdminDashboardLayout({
   const navLinks = [
     { name: 'Dashboard', href: '/dashboard/admin', icon: <LayoutDashboard className="size-5" /> },
     { name: 'Manage Users', href: '/dashboard/admin/users', icon: <Users className="size-5" /> },
+    { name: 'Manage Categories', href: '/dashboard/admin/categories', icon: <Tag className="size-5" /> },
     { name: 'Manage Events', href: '/dashboard/admin/events', icon: <CalendarDays className="size-5" /> },
     { name: 'Transactions', href: '/dashboard/admin/transactions', icon: <Receipt className="size-5" /> },
     { name: 'Settings', href: '/dashboard/admin/settings', icon: <Settings className="size-5" /> },
   ]
 
-  const SidebarContent = () => (
+  const sidebarContent = () => (
     <div className="flex flex-col justify-between h-full p-6 bg-[#090714] border-r border-white/5 select-none text-white">
       <div className="space-y-8">
         <div className="flex items-center justify-between px-2 py-3">
@@ -124,7 +126,7 @@ export default function AdminDashboardLayout({
     <div className="flex min-h-screen bg-[#07070b] relative overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 border-r border-white/5 bg-[#090714] sticky top-0 h-screen">
-        <SidebarContent />
+        {sidebarContent()}
       </aside>
 
       {/* Mobile Drawer */}
@@ -145,7 +147,7 @@ export default function AdminDashboardLayout({
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               className="fixed inset-y-0 left-0 w-64 bg-[#090714] z-50 shadow-2xl lg:hidden h-screen"
             >
-              <SidebarContent />
+              {sidebarContent()}
             </motion.aside>
           </>
         )}

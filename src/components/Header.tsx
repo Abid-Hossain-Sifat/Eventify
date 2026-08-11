@@ -72,7 +72,9 @@ export default function Header() {
 
         {/* Desktop Authentication Section */}
         <div className="hidden items-center gap-4 md:flex">
-          {!loading && user ? (
+          {loading ? (
+            <div className="h-9 w-24 bg-white/5 rounded-xl animate-pulse" />
+          ) : user ? (
             <div className="relative">
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -176,7 +178,9 @@ export default function Header() {
             </Link>
           ))}
           <div className="mt-4 flex flex-col gap-2 pt-4 border-t border-white/5">
-            {!loading && user ? (
+            {loading ? (
+              <div className="h-10 w-full bg-white/5 rounded-xl animate-pulse" />
+            ) : user ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5 mb-2">
                   {user.profileImage ? (

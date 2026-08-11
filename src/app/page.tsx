@@ -1,5 +1,6 @@
 'use client'
 
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Compass, Heart, Sparkles } from 'lucide-react'
 import Hero from '@/components/Hero'
@@ -8,8 +9,71 @@ import { StatsSection } from '@/components/StatsSection'
 import { PopularOrganizers } from '@/components/PopularOrganizers'
 import { FAQSection } from '@/components/FAQSection'
 import { Button } from '@/components/ui/button'
-import { events, testimonials } from '@/lib/mock-events'
+import { EventItem } from '@/lib/types'
 import { motion, Variants } from 'framer-motion'
+import { getEvents } from '@/lib/data'
+
+const testimonials = [
+  { quote: "Eventify makes finding something great feel effortless. I found my new favorite monthly event in under a minute.", name: "Maya Chen", role: "Product designer" },
+  { quote: "The best events are the ones you almost didn't go to. Eventify gets me to those moments every time.", name: "Jordan Ellis", role: "Founder, Good Day" },
+]
+
+const fallbackEvents: EventItem[] = [
+  {
+    id: "future-forward",
+    title: "Future Forward Summit",
+    categoryId: "tech-id",
+    category: { id: "tech-id", name: "Technology" },
+    eventDate: "2026-10-18T09:00:00.000Z",
+    location: "Austin Convention Center",
+    price: 149,
+    availableSeats: 458,
+    totalSeats: 500,
+    organizerId: "org-1",
+    organizer: { id: "org-1", name: "Future Labs", email: "futurelabs@example.com" },
+    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85",
+    description: "A full day of bold ideas, practical insights, and the people building what comes next. Meet founders, makers, and creative technologists shaping our shared future.",
+    isDeleted: false,
+    createdAt: "2026-08-11T00:00:00.000Z",
+    updatedAt: "2026-08-11T00:00:00.000Z"
+  },
+  {
+    id: "neon-nights",
+    title: "Neon Nights Festival",
+    categoryId: "music-id",
+    category: { id: "music-id", name: "Music" },
+    eventDate: "2026-11-07T18:30:00.000Z",
+    location: "The Grove, Los Angeles",
+    price: 85,
+    availableSeats: 1072,
+    totalSeats: 1200,
+    organizerId: "org-2",
+    organizer: { id: "org-2", name: "Sound & City", email: "soundcity@example.com" },
+    image: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1000&q=85",
+    description: "An electric evening of live music, late-night food, and unforgettable moments under the city lights.",
+    isDeleted: false,
+    createdAt: "2026-08-11T00:00:00.000Z",
+    updatedAt: "2026-08-11T00:00:00.000Z"
+  },
+  {
+    id: "founders-table",
+    title: "The Founders Table",
+    categoryId: "biz-id",
+    category: { id: "biz-id", name: "Business" },
+    eventDate: "2026-09-26T19:00:00.000Z",
+    location: "The Hoxton, Chicago",
+    price: 65,
+    availableSeats: 62,
+    totalSeats: 80,
+    organizerId: "org-3",
+    organizer: { id: "org-3", name: "Good Company", email: "goodcompany@example.com" },
+    image: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=85",
+    description: "An intimate dinner for ambitious builders to exchange hard-won lessons, honest stories, and meaningful introductions.",
+    isDeleted: false,
+    createdAt: "2026-08-11T00:00:00.000Z",
+    updatedAt: "2026-08-11T00:00:00.000Z"
+  }
+]
 
 const fadeInUp: Variants = {
   initial: { opacity: 0, y: 30 },
@@ -39,6 +103,42 @@ const staggerItem: Variants = {
 }
 
 export default function HomePage() {
+  const [popularEvents, setPopularEvents] = useState<EventItem[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchPopularEvents = async () => {
+      setLoading(true)
+      try {
+        const data = await getEvents()
+        if (data && data.success) {
+          const allEvents: EventItem[] = data.data || []
+          const sorted = [...allEvents].sort((a: EventItem, b: EventItem) => {
+            const aRating = a.reviews && a.reviews.length > 0
+              ? a.reviews.reduce((acc: number, r: { rating: number }) => acc + r.rating, 0) / a.reviews.length
+              : 0
+            const bRating = b.reviews && b.reviews.length > 0
+              ? b.reviews.reduce((acc: number, r: { rating: number }) => acc + r.rating, 0) / b.reviews.length
+              : 0
+            
+            if (bRating !== aRating) {
+              return bRating - aRating
+            }
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          })
+          setPopularEvents(sorted.slice(0, 3))
+        }
+      } catch (err) {
+        console.error("Failed to fetch popular events:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchPopularEvents()
+  }, [])
+
+  const displayEvents = popularEvents.length > 0 ? popularEvents : fallbackEvents
+
   return (
     <main className="overflow-hidden">
       <Hero />
@@ -63,7 +163,7 @@ export default function HomePage() {
             </div>
             <Link href="/events" className="hidden sm:block">
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Button variant="ghost" className="text-zinc-300 hover:text-white hover:bg-white/5 transition-all">
+                <Button variant="ghost" className="text-zinc-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer">
                   View all <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
                 </Button>
               </motion.div>
@@ -71,17 +171,29 @@ export default function HomePage() {
           </motion.div>
           
           <motion.div 
+            key={loading ? 'loading' : 'loaded'}
             variants={staggerContainer}
             initial="initial"
             whileInView="whileInView"
             viewport={{ once: true, margin: "-100px" }}
             className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {events.slice(0, 3).map((event) => (
-              <motion.div key={event.id} variants={staggerItem}>
-                <EventCard event={event} />
-              </motion.div>
-            ))}
+            {loading ? (
+              [...Array(3)].map((_, i) => (
+                <div key={i} className="animate-pulse rounded-2xl bg-[#0c0a18]/45 border border-white/5 h-[380px] flex flex-col p-6 gap-4">
+                  <div className="bg-white/5 rounded-xl aspect-[1.5] w-full" />
+                  <div className="h-4 bg-white/5 rounded w-1/3" />
+                  <div className="h-6 bg-white/5 rounded w-3/4" />
+                  <div className="h-4 bg-white/5 rounded w-1/2 mt-auto" />
+                </div>
+              ))
+            ) : (
+              displayEvents.map((event) => (
+                <motion.div key={event.id} variants={staggerItem}>
+                  <EventCard event={event} />
+                </motion.div>
+              ))
+            )}
           </motion.div>
           
           <motion.div 
@@ -91,7 +203,7 @@ export default function HomePage() {
             className="mt-12 text-center sm:hidden"
           >
             <Link href="/events">
-              <Button variant="outline" className="w-full border-white/10 bg-white/5 text-white">
+              <Button variant="outline" className="w-full border-white/10 bg-white/5 text-white cursor-pointer">
                 View all events <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
               </Button>
             </Link>

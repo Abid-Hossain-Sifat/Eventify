@@ -1,20 +1,116 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { PlusCircle, Image, Sparkles, MapPin, CalendarDays, Ticket } from 'lucide-react'
+import { PlusCircle, Image as ImageIcon, Sparkles, MapPin, CalendarDays } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { getCategories, createEvent } from '@/lib/data'
+import { useAuth } from '@/context/AuthContext'
+import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
+import Image from 'next/image'
+
+interface Category {
+  id: string
+  name: string
+}
 
 export default function OrganizerCreateEventPage() {
+  const { user } = useAuth()
+  const router = useRouter()
+  const [submitting, setSubmitting] = useState(false)
+
   // Stateful inputs for live preview
   const [title, setTitle] = useState('')
-  const [category, setCategory] = useState('Technology')
+  const [categoriesList, setCategoriesList] = useState<Category[]>([])
+  const [category, setCategory] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('6:30 PM - 11:30 PM')
   const [location, setLocation] = useState('')
   const [price, setPrice] = useState('')
   const [capacity, setCapacity] = useState('')
   const [description, setDescription] = useState('')
+  const [image, setImage] = useState('')
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await getCategories()
+        if (res && res.success) {
+          const list = res.data || []
+          setCategoriesList(list)
+          if (list.length > 0) {
+            setCategory(list[0].id)
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching categories:", err)
+      }
+    }
+    fetchCategories()
+  }, [])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!user) {
+      toast.error("Please log in to publish events.")
+      router.push('/login')
+      return
+    }
+
+    if (!title.trim()) {
+      toast.error("Event title is required.")
+      return
+    }
+    if (!category) {
+      toast.error("Category is required.")
+      return
+    }
+    if (!date) {
+      toast.error("Date is required.")
+      return
+    }
+    if (!location.trim()) {
+      toast.error("Location is required.")
+      return
+    }
+    if (!capacity || Number(capacity) <= 0) {
+      toast.error("Total capacity must be greater than 0.")
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const eventDateISO = new Date(`${date}T18:30:00`).toISOString()
+
+      const res = await createEvent({
+        title: title.trim(),
+        description: description.trim(),
+        location: location.trim(),
+        eventDate: eventDateISO,
+        price: Number(price) || 0,
+        totalSeats: Number(capacity),
+        image: image.trim() || undefined,
+        categoryId: category,
+        organizerId: user.id
+      })
+
+      if (res && res.success) {
+        toast.success("Event published successfully!")
+        router.push('/dashboard/organizer/events')
+      } else {
+        toast.error(res.message || "Failed to publish event.")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "An error occurred while publishing the event.")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const selectedCategoryObj = categoriesList.find(cat => cat.id === category)
+  const categoryDisplayName = selectedCategoryObj ? selectedCategoryObj.name : 'Category'
 
   return (
     <div className="space-y-6 w-full">
@@ -37,7 +133,7 @@ export default function OrganizerCreateEventPage() {
             </h2>
           </div>
 
-          <form className="space-y-6 font-sans">
+          <form onSubmit={handleSubmit} className="space-y-6 font-sans">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Event Title
@@ -57,11 +153,11 @@ export default function OrganizerCreateEventPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-[#090714] px-4 text-sm text-white outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-normal cursor-pointer"
                 >
-                  <option value="Technology">Technology</option>
-                  <option value="Music">Music</option>
-                  <option value="Business">Business</option>
-                  <option value="Design">Design</option>
-                  <option value="Wellness">Wellness</option>
+                  {categoriesList.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -135,15 +231,29 @@ export default function OrganizerCreateEventPage() {
               />
             </label>
 
-            <div className="border border-dashed border-white/10 rounded-xl p-6 text-center flex flex-col items-center justify-center cursor-pointer hover:bg-white/[0.01] transition-colors">
-              <Image className="size-6 text-zinc-500 mb-2" />
-              <p className="text-sm font-semibold text-white">Upload Banner Image</p>
-              <p className="text-xs text-zinc-550 mt-1">Recommended size 1200x675 (16:9)</p>
-            </div>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Banner Image URL
+              <input
+                type="text"
+                placeholder="e.g. https://images.unsplash.com/photo-1540575467063-178a50c2df87"
+                value={image}
+                onChange={(e) => setImage(e.target.value)}
+                className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder-zinc-650 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-normal"
+              />
+            </label>
 
             <div className="pt-4 border-t border-white/5 flex justify-end">
-              <Button type="button" className="cursor-pointer bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] hover:brightness-110">
-                <PlusCircle className="size-4 mr-2" /> Publish Event
+              <Button 
+                type="submit" 
+                disabled={submitting}
+                className="cursor-pointer bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] hover:brightness-110 flex items-center gap-2"
+              >
+                {submitting ? (
+                  <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <PlusCircle className="size-4" />
+                )}
+                <span>Publish Event</span>
               </Button>
             </div>
           </form>
@@ -164,10 +274,20 @@ export default function OrganizerCreateEventPage() {
           <div className="rounded-2xl border border-white/5 bg-[#090714] overflow-hidden shadow-2xl flex flex-col justify-between h-[420px]">
             {/* Image Box Placeholder */}
             <div className="h-44 w-full bg-white/[0.02] flex items-center justify-center border-b border-white/5 relative select-none">
-              <div className="absolute top-4 left-4 rounded-full bg-black/40 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold text-primary border border-white/10">
-                {category}
+              {image ? (
+                <Image 
+                  src={image} 
+                  alt="Preview" 
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover" 
+                />
+              ) : (
+                <ImageIcon className="size-10 text-zinc-700 animate-pulse" />
+              )}
+              <div className="absolute top-4 left-4 z-10 rounded-full bg-black/40 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold text-primary border border-white/10">
+                {categoryDisplayName}
               </div>
-              <Image className="size-10 text-zinc-700 animate-pulse" />
             </div>
 
             {/* Event Description Blocks */}

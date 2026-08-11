@@ -3,10 +3,15 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { heroSlides } from '@/lib/mock-events'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
+
+const heroSlides = [
+  { eyebrow: "Discover what moves you", title: "Make memories that last a lifetime.", text: "Find inspiring events, meet your people, and turn an ordinary day into a story worth telling.", cta: "Explore events", image: "/images/hero-1.jpg" },
+  { eyebrow: "Ideas worth sharing", title: "Big conversations start here.", text: "Join curious minds and bold creators at experiences designed to spark your next great idea.", cta: "See what's on", image: "/images/hero-2.jpg" },
+  { eyebrow: "Your next chapter", title: "Go where the good energy is.", text: "From rooftop sessions to sold-out stages, your perfect night is only a few clicks away.", cta: "Find your vibe", image: "/images/hero-3.jpg" },
+]
 
 const MotionImage = motion(Image)
 

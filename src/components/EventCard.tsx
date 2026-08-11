@@ -8,6 +8,22 @@ import { Button } from '@/components/ui/button'
 import { motion } from 'framer-motion'
 
 export default function EventCard({ event }: { event: EventItem }) {
+  const dateObj = new Date(event.eventDate)
+  
+  const formattedDate = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  }).format(dateObj)
+
+  const formattedTime = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(dateObj)
+
+  const imageUrl = event.image || "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85"
+
   return (
     <motion.article 
       whileHover={{ y: -6, scale: 1.01 }}
@@ -16,7 +32,7 @@ export default function EventCard({ event }: { event: EventItem }) {
     >
       <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full cursor-pointer">
         <Image
-          src={event.image}
+          src={imageUrl}
           alt={event.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -29,10 +45,10 @@ export default function EventCard({ event }: { event: EventItem }) {
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="rounded-lg bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary shadow-[0_0_12px_rgba(168,85,247,0.15)]">
-              {event.category}
+              {event.category?.name || "Event"}
             </span>
             <span className="text-xs font-medium text-zinc-400 font-sans">
-              {event.seats} spots left
+              {event.availableSeats} spots left
             </span>
           </div>
 
@@ -45,11 +61,11 @@ export default function EventCard({ event }: { event: EventItem }) {
           <div className="mt-4 flex flex-col gap-2.5 text-xs text-zinc-400 font-sans">
             <span className="flex items-center gap-2">
               <CalendarDays className="size-4 text-primary" />
-              {event.date}
+              {formattedDate}
             </span>
             <span className="flex items-center gap-2">
               <Clock3 className="size-4 text-primary" />
-              {event.time}
+              {formattedTime}
             </span>
             <span className="flex items-center gap-2">
               <MapPin className="size-4 text-primary" />

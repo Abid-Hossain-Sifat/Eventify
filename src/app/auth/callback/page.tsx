@@ -4,17 +4,15 @@ import React, { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { useAuth } from '@/context/AuthContext'
+import { getCurrentUser } from '@/lib/data'
 
 export default function AuthCallbackPage() {
   const router = useRouter()
   const { login } = useAuth()
 
   useEffect(() => {
-    // Verify the Google session by calling the secure GET /users/me endpoint with credentials
-    fetch(process.env.NEXT_PUBLIC_API_URL_USERS_ME || '', {
-      credentials: 'include'
-    })
-    .then(res => res.json())
+    // Verify the Google session by calling the secure GET /users/me endpoint
+    getCurrentUser()
     .then(data => {
       if (data.success && data.data) {
         login(data.data)

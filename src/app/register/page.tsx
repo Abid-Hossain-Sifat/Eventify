@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import { motion, Variants, AnimatePresence } from 'framer-motion'
 import { toast } from 'react-toastify'
+import { registerUser } from '@/lib/data'
 
 const MotionImage = motion(Image)
 
@@ -165,24 +166,15 @@ export default function RegisterPage() {
         }
       }
 
-      const response = await fetch(process.env.NEXT_PUBLIC_API_URL_AUTH_REGISTER || '', {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          role,
-          profileImage: profileImageUrl,
-        }),
+      const data = await registerUser({
+        name,
+        email,
+        password,
+        role,
+        profileImage: profileImageUrl,
       })
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.message || "Registration failed")
       }
 

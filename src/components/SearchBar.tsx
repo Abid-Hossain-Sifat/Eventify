@@ -1,13 +1,19 @@
 'use client'
 
 import { Search, SlidersHorizontal } from 'lucide-react'
-import { categories } from '@/lib/mock-events'
+
+interface Category {
+  id: string
+  name: string
+  slug: string
+}
 
 interface SearchBarProps {
   query?: string
   setQuery?: (value: string) => void
   category?: string
   setCategory?: (value: string) => void
+  categoriesList?: Category[]
 }
 
 export default function SearchBar({
@@ -15,6 +21,7 @@ export default function SearchBar({
   setQuery,
   category,
   setCategory,
+  categoriesList = [],
 }: SearchBarProps) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-white/5 p-4 shadow-2xl backdrop-blur-md sm:flex-row focus-within:border-primary/30 transition-all duration-300">
@@ -35,15 +42,14 @@ export default function SearchBar({
           className="h-10 bg-transparent pr-8 text-sm font-semibold text-zinc-300 outline-none cursor-pointer hover:text-white transition-colors"
         >
           <option value="All" className="bg-[#0e0c1b] text-white">All categories</option>
-          {categories
-            .filter((c) => c !== 'All')
-            .map((c) => (
-              <option key={c} value={c} className="bg-[#0e0c1b] text-white">
-                {c}
-              </option>
-            ))}
+          {categoriesList.map((c) => (
+            <option key={c.id} value={c.slug} className="bg-[#0e0c1b] text-white">
+              {c.name}
+            </option>
+          ))}
         </select>
       </div>
     </div>
   )
 }
+

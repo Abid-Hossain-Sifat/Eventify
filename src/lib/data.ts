@@ -1,0 +1,185 @@
+export const getAuthToken = (): string => {
+  if (typeof window === 'undefined') return ''
+  const match = document.cookie.match(/(^|;)\s*token_raw\s*=\s*([^;]+)/)
+  return match ? decodeURIComponent(match[2]) : ''
+}
+
+const apiFetch = (url: string, options: RequestInit = {}) => {
+  const token = getAuthToken()
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string> || {}),
+  }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+  return fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers,
+  })
+}
+
+// Auth & Users Operations
+export const getCurrentUser = async () => {
+  const url = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
+  const res = await apiFetch(url)
+  return res.json()
+}
+
+export const logoutUser = async () => {
+  const url = process.env.NEXT_PUBLIC_API_URL_AUTH_LOGOUT || ''
+  const res = await apiFetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+  return res.json()
+}
+
+export const registerUser = async (data: object) => {
+  const url = process.env.NEXT_PUBLIC_API_URL_AUTH_REGISTER || ''
+  const res = await apiFetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+  return res.json()
+}
+
+export const loginUser = async (data: object) => {
+  const url = process.env.NEXT_PUBLIC_API_URL_AUTH_LOGIN || ''
+  const res = await apiFetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+  return res.json()
+}
+
+// Events Operations
+export interface GetEventsParams {
+  category?: string
+  search?: string
+  page?: number
+  limit?: number
+  sortBy?: string
+  order?: string
+}
+
+export const getEvents = async (params?: GetEventsParams) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const urlParams = new URLSearchParams()
+  if (params?.category) {
+    urlParams.append('category', params.category)
+  }
+  if (params?.search) {
+    urlParams.append('search', params.search)
+  }
+  if (params?.page) {
+    urlParams.append('page', params.page.toString())
+  }
+  if (params?.limit) {
+    urlParams.append('limit', params.limit.toString())
+  }
+  if (params?.sortBy) {
+    urlParams.append('sortBy', params.sortBy)
+  }
+  if (params?.order) {
+    urlParams.append('order', params.order)
+  }
+
+  const query = urlParams.toString()
+  const finalUrl = query ? `${baseUrl}?${query}` : baseUrl
+  const res = await apiFetch(finalUrl)
+  return res.json()
+}
+
+export const getEventById = async (id: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const res = await apiFetch(`${baseUrl}/${id}`)
+  const data = await res.json()
+  return { ok: res.ok, status: res.status, data }
+}
+
+export const getCategories = async () => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const categoriesUrl = baseUrl.replace('/events', '/categories')
+  const res = await apiFetch(categoriesUrl)
+  return res.json()
+}
+
+export const createCategory = async (name: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const categoriesUrl = baseUrl.replace('/events', '/categories')
+  const res = await apiFetch(categoriesUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  })
+  return res.json()
+}
+
+export const updateCategory = async (id: string, name: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const categoriesUrl = `${baseUrl.replace('/events', '/categories')}/${id}`
+  const res = await apiFetch(categoriesUrl, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  })
+  return res.json()
+}
+
+export const deleteCategory = async (id: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const categoriesUrl = `${baseUrl.replace('/events', '/categories')}/${id}`
+  const res = await apiFetch(categoriesUrl, {
+    method: 'DELETE',
+  })
+  return res.json()
+}
+
+export const createBooking = async (userId: string, eventId: string, quantity: number) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const bookingsUrl = baseUrl.replace('/events', '/bookings')
+  const res = await apiFetch(bookingsUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ userId, eventId, quantity }),
+  })
+  return res.json()
+}
+
+export const createEvent = async (eventData: {
+  title: string
+  description: string
+  location: string
+  eventDate: string
+  price: number
+  totalSeats: number
+  image?: string
+  categoryId: string
+  organizerId: string
+}) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const res = await apiFetch(baseUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(eventData),
+  })
+  return res.json()
+}
+

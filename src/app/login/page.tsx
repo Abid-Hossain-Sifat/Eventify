@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { motion, Variants } from 'framer-motion'
 import { toast } from 'react-toastify'
 import { useAuth } from '@/context/AuthContext'
+import { loginUser } from '@/lib/data'
 
 const MotionImage = motion(Image)
 
@@ -66,18 +67,9 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const response = await fetch(process.env.NEXT_PUBLIC_API_URL_AUTH_LOGIN || '', {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      })
+      const data = await loginUser({ email, password })
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.message || "Login failed")
       }
 
