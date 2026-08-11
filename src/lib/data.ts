@@ -183,3 +183,28 @@ export const createEvent = async (eventData: {
   return res.json()
 }
 
+export const getReviewsByEvent = async (eventId: string) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const reviewsUrl = `${baseUrl.replace('/events', '/reviews')}?eventId=${eventId}`
+  const res = await apiFetch(reviewsUrl)
+  return res.json()
+}
+
+export const createReview = async (reviewData: {
+  rating: number
+  comment: string
+  userId: string
+  eventId: string
+}) => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
+  const reviewsUrl = baseUrl.replace('/events', '/reviews')
+  const res = await apiFetch(reviewsUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(reviewData),
+  })
+  return res.json()
+}
+

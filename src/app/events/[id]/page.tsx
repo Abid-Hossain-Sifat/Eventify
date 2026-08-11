@@ -7,18 +7,27 @@ import Image from 'next/image'
 import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Minus, Plus, ShieldCheck, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EventItem } from '@/lib/types'
-import { getEventById, createBooking } from '@/lib/data'
+import { getEventById, createBooking, getReviewsByEvent, createReview } from '@/lib/data'
 import { useAuth } from '@/context/AuthContext'
 import { toast } from 'react-toastify'
+import RatingStars from '@/components/RatingStars'
 
 export default function EventDetailsPage() {
   const params = useParams()
   const id = params?.id as string
+  const { user } = useAuth()
 
   const [event, setEvent] = useState<EventItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorType, setErrorType] = useState<'NOT_FOUND' | 'SERVER_ERROR' | null>(null)
   const [retryTrigger, setRetryTrigger] = useState(0)
+  const [imgLoaded, setImgLoaded] = useState(false)
+
+  // Reviews states
+  const [reviews, setReviews] = useState<any[]>([])
+  const [reviewsLoading, setReviewsLoading] = useState(true)
+  const [reviewsRefresh, setReviewsRefresh] = useState(0)
+  const [localAlreadyReviewed, setLocalAlreadyReviewed] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -56,6 +65,24 @@ export default function EventDetailsPage() {
     }
     fetchEventDetails()
   }, [id, retryTrigger])
+
+  useEffect(() => {
+    if (!id) return
+    const fetchReviews = async () => {
+      setReviewsLoading(true)
+      try {
+        const res = await getReviewsByEvent(id)
+        if (res && res.success && res.data) {
+          setReviews(res.data)
+        }
+      } catch (err) {
+        console.error("Error loading reviews:", err)
+      } finally {
+        setReviewsLoading(false)
+      }
+    }
+    fetchReviews()
+  }, [id, reviewsRefresh])
 
   if (loading) {
     return (
@@ -119,14 +146,19 @@ export default function EventDetailsPage() {
       </Link>
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.4fr_.7fr]">
         <div>
-          <div className="relative aspect-[1.8] w-full overflow-hidden rounded-3xl">
+          <div className="relative aspect-[1.8] w-full overflow-hidden rounded-3xl bg-white/5">
+            {!imgLoaded && (
+              <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+            )}
             <Image 
               src={imageUrl} 
               alt={event.title} 
               fill
+              unoptimized
+              onLoad={() => setImgLoaded(true)}
               sizes="(max-width: 1024px) 100vw, 70vw"
               priority
-              className="object-cover" 
+              className={`object-cover transition-opacity duration-500 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`} 
             />
           </div>
           <div className="mt-8">
@@ -170,6 +202,102 @@ export default function EventDetailsPage() {
               <div>
                 <p className="text-xs text-muted-foreground font-sans">Organized by</p>
                 <p className="font-semibold">{event.organizer?.name || "Organizer"}</p>
+              </div>
+            </div>
+
+            {/* Reviews Section */}
+            <div className="mt-16 border-t border-white/5 pt-10">
+              <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
+                Reviews 
+                <span className="text-sm font-normal text-zinc-400 font-sans">
+                  ({reviews.length})
+                </span>
+              </h2>
+
+              <div className="grid gap-8 lg:grid-cols-[1.2fr_.8fr]">
+                {/* Left: Reviews List */}
+                <div className="space-y-4">
+                  {reviewsLoading ? (
+                    <div className="flex items-center gap-2 py-4">
+                      <div className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                      <p className="text-zinc-400 text-sm font-sans">Loading reviews...</p>
+                    </div>
+                  ) : reviews.length === 0 ? (
+                    <div className="rounded-2xl border border-white/5 bg-white/[0.01] p-8 text-center">
+                      <p className="text-zinc-400 font-sans text-sm">No reviews yet — be the first!</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 scrollbar-thin">
+                      {reviews.map((rev) => {
+                        const revDate = new Date(rev.createdAt)
+                        const formattedRevDate = new Intl.DateTimeFormat('en-US', {
+                          month: 'short',
+                          day: '2-digit',
+                          year: 'numeric',
+                        }).format(revDate)
+
+                        return (
+                          <div 
+                            key={rev.id} 
+                            className="rounded-2xl border border-white/5 bg-white/[0.01] p-5 space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <div className="flex size-8 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary">
+                                  {rev.user?.name ? rev.user.name[0].toUpperCase() : 'U'}
+                                </div>
+                                <span className="font-semibold text-sm">{rev.user?.name || 'Anonymous User'}</span>
+                              </div>
+                              <span className="text-xs text-muted-foreground font-sans">{formattedRevDate}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <RatingStars rating={rev.rating} />
+                            </div>
+                            <p className="text-sm text-zinc-300 font-sans leading-relaxed">
+                              {rev.comment}
+                            </p>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Submit Form */}
+                <div className="h-fit rounded-2xl border border-white/5 bg-white/[0.01] p-6 space-y-4">
+                  <h3 className="text-lg font-semibold">Write a Review</h3>
+
+                  {!user ? (
+                    <div className="rounded-xl border border-dashed border-white/10 p-4 text-center">
+                      <p className="text-xs text-muted-foreground font-sans mb-3">
+                        You must be logged in to leave a review.
+                      </p>
+                      <Link 
+                        href="/login" 
+                        className="inline-flex items-center justify-center h-9 rounded-xl bg-primary text-white text-xs font-semibold px-4 hover:brightness-110 transition-all cursor-pointer"
+                      >
+                        Log In
+                      </Link>
+                    </div>
+                  ) : (reviews.some(r => r.userId === user.id) || localAlreadyReviewed) ? (
+                    <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-center">
+                      <p className="text-xs text-emerald-400 font-sans">
+                        You have already reviewed this event. Thank you for your feedback!
+                      </p>
+                    </div>
+                  ) : (
+                    <ReviewForm 
+                      eventId={id} 
+                      userId={user.id} 
+                      onSuccess={(newReview) => {
+                        setReviews(prev => [newReview, ...prev])
+                      }} 
+                      onAlreadyReviewed={() => {
+                        setLocalAlreadyReviewed(true)
+                      }}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -292,3 +420,111 @@ function BookingCard({ event, onBookingSuccess }: { event: EventItem; onBookingS
     </aside>
   )
 }
+
+function ReviewForm({ 
+  eventId, 
+  userId, 
+  onSuccess,
+  onAlreadyReviewed
+}: { 
+  eventId: string
+  userId: string
+  onSuccess: (newReview: any) => void
+  onAlreadyReviewed: () => void
+}) {
+  const [rating, setRating] = useState(5)
+  const [hoverRating, setHoverRating] = useState<number | null>(null)
+  const [comment, setComment] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!comment.trim()) {
+      toast.error("Please provide a comment.")
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const res = await createReview({
+        rating,
+        comment: comment.trim(),
+        userId,
+        eventId
+      })
+
+      if (res && res.success) {
+        toast.success("Review submitted successfully!")
+        onSuccess(res.data)
+        setComment('')
+        setRating(5)
+      } else {
+        toast.error(res.message || "Failed to submit review.")
+        if (res.message && res.message.toLowerCase().includes("already reviewed")) {
+          onAlreadyReviewed()
+        }
+      }
+    } catch (err: any) {
+      toast.error(err.message || "An error occurred while submitting your review.")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4 font-sans text-white">
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          Rating
+        </label>
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              type="button"
+              key={star}
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(null)}
+              className="cursor-pointer transition-transform hover:scale-115 focus:outline-none"
+            >
+              <Star 
+                className={`size-6 ${
+                  star <= (hoverRating ?? rating) 
+                    ? 'fill-amber-400 text-amber-400' 
+                    : 'text-zinc-600'
+                }`} 
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          Comment
+        </label>
+        <textarea
+          placeholder="Share your thoughts about this event..."
+          rows={3}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          className="p-3 w-full rounded-xl border border-white/10 bg-white/5 text-sm text-white placeholder-zinc-650 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-normal"
+        />
+      </div>
+
+      <Button 
+        type="submit" 
+        disabled={submitting} 
+        className="w-full cursor-pointer flex items-center justify-center gap-2 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] hover:brightness-110"
+      >
+        {submitting ? (
+          <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+        ) : (
+          "Submit Review"
+        )}
+      </Button>
+    </form>
+  )
+}
+

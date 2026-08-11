@@ -1,5 +1,6 @@
 'use client'
 
+import React, { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight, CalendarDays, MapPin, Clock3 } from 'lucide-react'
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { motion } from 'framer-motion'
 
 export default function EventCard({ event }: { event: EventItem }) {
+  const [imgLoaded, setImgLoaded] = useState(false)
   const dateObj = new Date(event.eventDate)
   
   const formattedDate = new Intl.DateTimeFormat('en-US', {
@@ -30,13 +32,18 @@ export default function EventCard({ event }: { event: EventItem }) {
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
       className="group backdrop-blur-md bg-[#0c0a18]/45 border border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:border-primary/30 hover:shadow-[0_12px_40px_rgba(168,85,247,0.12)] overflow-hidden rounded-2xl flex flex-col h-full"
     >
-      <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full cursor-pointer">
+      <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full cursor-pointer bg-white/5">
+        {!imgLoaded && (
+          <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+        )}
         <Image
           src={imageUrl}
           alt={event.title}
           fill
+          unoptimized
+          onLoad={() => setImgLoaded(true)}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </Link>

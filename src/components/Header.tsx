@@ -7,12 +7,15 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
+import Image from 'next/image'
 
 export default function Header() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const { user, loading, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [avatarLoaded, setAvatarLoaded] = useState(false)
+  const [mobileAvatarLoaded, setMobileAvatarLoaded] = useState(false)
 
   const getInitials = (name: string) => {
     return name
@@ -81,11 +84,17 @@ export default function Header() {
                 className="flex items-center gap-2.5 rounded-full hover:bg-white/5 py-1.5 px-3 transition-all cursor-pointer focus:outline-none"
               >
                 {user.profileImage ? (
-                  <div className="relative size-8 rounded-full overflow-hidden border border-white/10">
-                    <img
+                  <div className="relative size-8 rounded-full overflow-hidden border border-white/10 bg-white/5">
+                    {!avatarLoaded && (
+                      <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+                    )}
+                    <Image
                       src={user.profileImage}
                       alt={user.name}
-                      className="object-cover size-full"
+                      fill
+                      unoptimized
+                      onLoad={() => setAvatarLoaded(true)}
+                      className={`object-cover transition-opacity duration-300 ${avatarLoaded ? 'opacity-100' : 'opacity-0'}`}
                     />
                   </div>
                 ) : (
@@ -184,11 +193,17 @@ export default function Header() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5 mb-2">
                   {user.profileImage ? (
-                    <div className="relative size-10 rounded-full overflow-hidden border border-white/10">
-                      <img
+                    <div className="relative size-10 rounded-full overflow-hidden border border-white/10 bg-white/5">
+                      {!mobileAvatarLoaded && (
+                        <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+                      )}
+                      <Image
                         src={user.profileImage}
                         alt={user.name}
-                        className="object-cover size-full"
+                        fill
+                        unoptimized
+                        onLoad={() => setMobileAvatarLoaded(true)}
+                        className={`object-cover transition-opacity duration-300 ${mobileAvatarLoaded ? 'opacity-100' : 'opacity-0'}`}
                       />
                     </div>
                   ) : (

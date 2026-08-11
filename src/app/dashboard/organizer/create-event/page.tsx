@@ -2,13 +2,14 @@
 
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { PlusCircle, Image as ImageIcon, Sparkles, MapPin, CalendarDays } from 'lucide-react'
+import { PlusCircle, Image as ImageIcon, Sparkles, MapPin, CalendarDays, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getCategories, createEvent } from '@/lib/data'
 import { useAuth } from '@/context/AuthContext'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import Image from 'next/image'
+import { compressImage } from '@/lib/compressImage'
 
 interface Category {
   id: string
@@ -32,6 +33,12 @@ export default function OrganizerCreateEventPage() {
   const [description, setDescription] = useState('')
   const [image, setImage] = useState('')
 
+  // Upload to ImgBB states
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null)
+  const [bannerPreviewLoaded, setBannerPreviewLoaded] = useState(false)
+  const [livePreviewLoaded, setLivePreviewLoaded] = useState(false)
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -49,6 +56,47 @@ export default function OrganizerCreateEventPage() {
     }
     fetchCategories()
   }, [])
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setSelectedFile(file)
+      const url = URL.createObjectURL(file)
+      setBannerPreview(url)
+      setBannerPreviewLoaded(false)
+      setLivePreviewLoaded(false)
+    }
+  }
+
+  const uploadImageToImgbb = async (file: File): Promise<string | null> => {
+    const imgbbKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
+    if (!imgbbKey) {
+      toast.error("IMGBB API key is missing.")
+      return null
+    }
+
+    const formData = new FormData()
+    formData.append("image", file)
+
+    try {
+      const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, {
+        method: "POST",
+        body: formData,
+      })
+
+      const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error?.message || "Upload failed")
+      }
+
+      return result.data.url
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err)
+      console.error("ImgBB upload error:", err)
+      toast.error("Banner upload failed: " + errMsg)
+      return null
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -82,6 +130,21 @@ export default function OrganizerCreateEventPage() {
 
     setSubmitting(true)
     try {
+      let uploadedImageUrl = undefined
+      if (selectedFile) {
+        let fileToUpload = selectedFile
+        try {
+          fileToUpload = await compressImage(selectedFile)
+        } catch (compressErr) {
+          console.error("Compression failed, uploading original:", compressErr)
+        }
+        uploadedImageUrl = await uploadImageToImgbb(fileToUpload)
+        if (!uploadedImageUrl) {
+          setSubmitting(false)
+          return
+        }
+      }
+
       const eventDateISO = new Date(`${date}T18:30:00`).toISOString()
 
       const res = await createEvent({
@@ -91,7 +154,7 @@ export default function OrganizerCreateEventPage() {
         eventDate: eventDateISO,
         price: Number(price) || 0,
         totalSeats: Number(capacity),
-        image: image.trim() || undefined,
+        image: uploadedImageUrl || undefined,
         categoryId: category,
         organizerId: user.id
       })
@@ -231,16 +294,41 @@ export default function OrganizerCreateEventPage() {
               />
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Banner Image URL
-              <input
-                type="text"
-                placeholder="e.g. https://images.unsplash.com/photo-1540575467063-178a50c2df87"
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder-zinc-650 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all font-normal"
-              />
-            </label>
+            <div className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Banner Image
+              <div className="relative border border-dashed border-white/10 rounded-xl p-6 text-center flex flex-col items-center justify-center cursor-pointer hover:bg-white/[0.01] transition-colors mt-1 select-none">
+                {bannerPreview ? (
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden bg-white/5">
+                    {!bannerPreviewLoaded && (
+                      <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+                    )}
+                    <Image
+                      src={bannerPreview}
+                      alt="Banner Preview"
+                      fill
+                      unoptimized
+                      onLoad={() => setBannerPreviewLoaded(true)}
+                      className={`object-cover transition-opacity duration-300 ${bannerPreviewLoaded ? 'opacity-100' : 'opacity-0'}`}
+                    />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity z-20">
+                      <p className="text-xs font-bold text-white uppercase font-sans">Change Photo</p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <Upload className="size-6 text-zinc-500 mb-2 animate-pulse" />
+                    <p className="text-sm font-semibold text-white">Upload Banner Image</p>
+                    <p className="text-xs text-zinc-550 mt-1">Recommended size 1200x675 (16:9)</p>
+                  </>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+              </div>
+            </div>
 
             <div className="pt-4 border-t border-white/5 flex justify-end">
               <Button 
@@ -274,14 +362,21 @@ export default function OrganizerCreateEventPage() {
           <div className="rounded-2xl border border-white/5 bg-[#090714] overflow-hidden shadow-2xl flex flex-col justify-between h-[420px]">
             {/* Image Box Placeholder */}
             <div className="h-44 w-full bg-white/[0.02] flex items-center justify-center border-b border-white/5 relative select-none">
-              {image ? (
-                <Image 
-                  src={image} 
-                  alt="Preview" 
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover" 
-                />
+              {(bannerPreview || image) ? (
+                <div className="absolute inset-0 bg-white/5 overflow-hidden">
+                  {!livePreviewLoaded && (
+                    <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
+                  )}
+                  <Image 
+                    src={bannerPreview || image} 
+                    alt="Preview" 
+                    fill
+                    unoptimized
+                    onLoad={() => setLivePreviewLoaded(true)}
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className={`object-cover transition-opacity duration-300 ${livePreviewLoaded ? 'opacity-100' : 'opacity-0'}`} 
+                  />
+                </div>
               ) : (
                 <ImageIcon className="size-10 text-zinc-700 animate-pulse" />
               )}

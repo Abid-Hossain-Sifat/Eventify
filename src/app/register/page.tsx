@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { motion, Variants, AnimatePresence } from 'framer-motion'
 import { toast } from 'react-toastify'
 import { registerUser } from '@/lib/data'
+import { compressImage } from '@/lib/compressImage'
 
 const MotionImage = motion(Image)
 
@@ -159,7 +160,13 @@ export default function RegisterPage() {
       let profileImageUrl = null
 
       if (selectedFile) {
-        profileImageUrl = await uploadImageToImgbb(selectedFile)
+        let fileToUpload = selectedFile
+        try {
+          fileToUpload = await compressImage(selectedFile)
+        } catch (compressErr) {
+          console.error("Compression failed, uploading original:", compressErr)
+        }
+        profileImageUrl = await uploadImageToImgbb(fileToUpload)
         if (!profileImageUrl) {
           setLoading(false)
           return
