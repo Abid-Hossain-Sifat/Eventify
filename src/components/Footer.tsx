@@ -14,7 +14,6 @@ const quickLinks = [
   { name: 'Home', href: '/' },
   { name: 'All Events', href: '/events' },
   { name: 'Dashboard', href: '/dashboard' },
-  { name: 'About Us', href: '/about' },
 ]
 
 const eventCategories = [
