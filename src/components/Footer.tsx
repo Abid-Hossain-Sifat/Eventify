@@ -4,6 +4,7 @@ import React, { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Ticket, Mail, MapPin, Phone } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { usePathname } from 'next/navigation'
 
 const emptySubscribe = () => () => {}
 function useMounted() {
@@ -25,6 +26,9 @@ const eventCategories = [
 
 export default function Footer() {
   const mounted = useMounted()
+  const pathname = usePathname()
+
+  if (pathname.startsWith('/dashboard')) return null
 
   return (
     <motion.footer 

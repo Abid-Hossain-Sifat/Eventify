@@ -46,6 +46,8 @@ export default function Header() {
     { href: getDashboardLink(), label: 'Dashboard' },
   ]
 
+  if (pathname.startsWith('/dashboard')) return null
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/65 backdrop-blur-xl transition-all duration-300">
       <div className="mx-auto flex h-20 max-w-[80%] items-center justify-between px-5 lg:px-8">
