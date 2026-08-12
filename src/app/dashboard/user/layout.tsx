@@ -30,12 +30,12 @@ export default function UserDashboardLayout({
   useEffect(() => {
     if (!loading && (!user || user.role !== 'USER')) {
       if (!user) {
-        router.push('/login')
+        router.push(`/login?redirect=${pathname}`)
       } else {
         router.push('/unauthorized')
       }
     }
-  }, [user, loading, router])
+  }, [user, loading, router, pathname])
 
   if (loading || !user || user.role !== 'USER') {
     return (

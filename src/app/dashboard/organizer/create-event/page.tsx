@@ -79,7 +79,7 @@ export default function OrganizerCreateEventPage() {
     formData.append("image", file)
 
     try {
-      const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_IMGBB_API_URL}?key=${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`, {
         method: "POST",
         body: formData,
       })

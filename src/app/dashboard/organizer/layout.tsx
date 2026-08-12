@@ -30,12 +30,12 @@ export default function OrganizerDashboardLayout({
   useEffect(() => {
     if (!loading && (!user || user.role !== 'ORGANIZER')) {
       if (!user) {
-        router.push('/login')
+        router.push(`/login?redirect=${pathname}`)
       } else {
         router.push('/unauthorized')
       }
     }
-  }, [user, loading, router])
+  }, [user, loading, router, pathname])
 
   if (loading || !user || user.role !== 'ORGANIZER') {
     return (

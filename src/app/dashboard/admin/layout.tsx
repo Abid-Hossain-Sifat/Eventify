@@ -31,12 +31,12 @@ export default function AdminDashboardLayout({
   useEffect(() => {
     if (!loading && (!user || user.role !== 'ADMIN')) {
       if (!user) {
-        router.push('/login')
+        router.push(`/login?redirect=${pathname}`)
       } else {
         router.push('/unauthorized')
       }
     }
-  }, [user, loading, router])
+  }, [user, loading, router, pathname])
 
   if (loading || !user || user.role !== 'ADMIN') {
     return (

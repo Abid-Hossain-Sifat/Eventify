@@ -48,6 +48,12 @@ function LoginFormContent() {
   const redirect = searchParams?.get('redirect')
   const { login } = useAuth()
   
+  // Helper to prevent open redirect vulnerabilities
+  const isSafeRedirect = (url: string | null | undefined): url is string => {
+    if (!url) return false
+    return url.startsWith('/') && !url.startsWith('//')
+  }
+  
   // State variables
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -79,27 +85,15 @@ function LoginFormContent() {
 
       if (data.data?.user) {
         login(data.data.user)
-        const role = data.data.user.role.toLowerCase()
-        setTimeout(() => {
-          if (redirect) {
-            router.push(redirect)
-          } else if (role === 'admin') {
-            router.push("/dashboard/admin")
-          } else if (role === 'organizer') {
-            router.push("/dashboard/organizer")
-          } else {
-            router.push("/dashboard/user")
-          }
-        }, 1500)
-      } else {
-        setTimeout(() => {
-          if (redirect) {
-            router.push(redirect)
-          } else {
-            router.push("/dashboard")
-          }
-        }, 1500)
       }
+
+      setTimeout(() => {
+        if (isSafeRedirect(redirect)) {
+          router.push(redirect)
+        } else {
+          router.push("/")
+        }
+      }, 1500)
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Something went wrong."
       toast.error(errMsg)

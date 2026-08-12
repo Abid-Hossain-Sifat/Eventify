@@ -43,7 +43,7 @@ export default function OrganizerSettingsPage() {
       const formData = new FormData()
       formData.append("image", compressedFile)
 
-      const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_IMGBB_API_URL}?key=${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`, {
         method: "POST",
         body: formData,
       })

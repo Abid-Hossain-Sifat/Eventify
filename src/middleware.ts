@@ -40,7 +40,8 @@ export function middleware(request: NextRequest) {
   // 1. Unauthenticated users trying to access protected routes -> redirect to login
   if (!user && (isDashboardAdmin || isDashboardOrganizer || isDashboardUser || isDashboardRoot)) {
     const redirectUrl = new URL('/login', request.url)
-    redirectUrl.searchParams.set('redirect', pathname)
+    const fullPath = request.nextUrl.pathname + request.nextUrl.search
+    redirectUrl.searchParams.set('redirect', fullPath)
     return NextResponse.redirect(redirectUrl)
   }
 
