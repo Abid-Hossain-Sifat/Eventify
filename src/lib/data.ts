@@ -1,3 +1,4 @@
+// get auth token
 export const getAuthToken = (): string => {
   if (typeof window === 'undefined') return ''
   const match = document.cookie.match(/(^|;)\s*token_raw\s*=\s*([^;]+)/)
@@ -19,13 +20,14 @@ const apiFetch = (url: string, options: RequestInit = {}) => {
   })
 }
 
-// Auth & Users Operations
+// get current user
 export const getCurrentUser = async () => {
   const url = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const res = await apiFetch(url)
   return res.json()
 }
 
+// logout user
 export const logoutUser = async () => {
   const url = process.env.NEXT_PUBLIC_API_URL_AUTH_LOGOUT || ''
   const res = await apiFetch(url, {
@@ -37,6 +39,7 @@ export const logoutUser = async () => {
   return res.json()
 }
 
+// register user
 export const registerUser = async (data: object) => {
   const url = process.env.NEXT_PUBLIC_API_URL_AUTH_REGISTER || ''
   const res = await apiFetch(url, {
@@ -49,6 +52,7 @@ export const registerUser = async (data: object) => {
   return res.json()
 }
 
+// login user
 export const loginUser = async (data: object) => {
   const url = process.env.NEXT_PUBLIC_API_URL_AUTH_LOGIN || ''
   const res = await apiFetch(url, {
@@ -62,6 +66,7 @@ export const loginUser = async (data: object) => {
 }
 
 
+// get users
 export const getUsers = async () => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const url = meUrl.replace('/me', '')
@@ -69,6 +74,7 @@ export const getUsers = async () => {
   return res.json()
 }
 
+// remove user
 export const deleteUser = async (id: string) => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const url = `${meUrl.replace('/me', '')}/${id}`
@@ -78,6 +84,7 @@ export const deleteUser = async (id: string) => {
   return res.json()
 }
 
+// edit user
 export const updateUser = async (id: string, data: any) => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const url = `${meUrl.replace('/me', '')}/${id}`
@@ -91,7 +98,7 @@ export const updateUser = async (id: string, data: any) => {
   return res.json()
 }
 
-// Events Operations
+// get events params interface
 export interface GetEventsParams {
   category?: string
   search?: string
@@ -102,6 +109,7 @@ export interface GetEventsParams {
   organizerId?: string
 }
 
+// get events
 export const getEvents = async (params?: GetEventsParams) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const urlParams = new URLSearchParams()
@@ -133,6 +141,7 @@ export const getEvents = async (params?: GetEventsParams) => {
   return res.json()
 }
 
+// get event by id
 export const getEventById = async (id: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const res = await apiFetch(`${baseUrl}/${id}`)
@@ -140,6 +149,7 @@ export const getEventById = async (id: string) => {
   return { ok: res.ok, status: res.status, data }
 }
 
+// get categories
 export const getCategories = async () => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const categoriesUrl = baseUrl.replace('/events', '/categories')
@@ -147,6 +157,7 @@ export const getCategories = async () => {
   return res.json()
 }
 
+// create category
 export const createCategory = async (name: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const categoriesUrl = baseUrl.replace('/events', '/categories')
@@ -160,6 +171,7 @@ export const createCategory = async (name: string) => {
   return res.json()
 }
 
+// edit category
 export const updateCategory = async (id: string, name: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const categoriesUrl = `${baseUrl.replace('/events', '/categories')}/${id}`
@@ -173,6 +185,7 @@ export const updateCategory = async (id: string, name: string) => {
   return res.json()
 }
 
+// remove category
 export const deleteCategory = async (id: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const categoriesUrl = `${baseUrl.replace('/events', '/categories')}/${id}`
@@ -182,6 +195,7 @@ export const deleteCategory = async (id: string) => {
   return res.json()
 }
 
+// create booking
 export const createBooking = async (userId: string, eventId: string, quantity: number) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const bookingsUrl = baseUrl.replace('/events', '/bookings')
@@ -195,6 +209,7 @@ export const createBooking = async (userId: string, eventId: string, quantity: n
   return res.json()
 }
 
+// create event
 export const createEvent = async (eventData: {
   title: string
   description: string
@@ -217,6 +232,7 @@ export const createEvent = async (eventData: {
   return res.json()
 }
 
+// get reviews by event
 export const getReviewsByEvent = async (eventId: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const reviewsUrl = `${baseUrl.replace('/events', '/reviews')}?eventId=${eventId}`
@@ -224,6 +240,7 @@ export const getReviewsByEvent = async (eventId: string) => {
   return res.json()
 }
 
+// create review
 export const createReview = async (reviewData: {
   rating: number
   comment: string
@@ -242,6 +259,7 @@ export const createReview = async (reviewData: {
   return res.json()
 }
 
+// remove event
 export const deleteEvent = async (id: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const res = await apiFetch(`${baseUrl}/${id}`, {
@@ -250,6 +268,7 @@ export const deleteEvent = async (id: string) => {
   return res.json()
 }
 
+// edit event
 export const updateEvent = async (id: string, eventData: Partial<{
   title: string
   description: string
@@ -271,6 +290,7 @@ export const updateEvent = async (id: string, eventData: Partial<{
   return res.json()
 }
 
+// get bookings
 export const getBookings = async (params?: { userId?: string; eventId?: string; status?: string; limit?: number; from?: string; to?: string }) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const bookingsUrl = baseUrl.replace('/events', '/bookings')
@@ -288,6 +308,7 @@ export const getBookings = async (params?: { userId?: string; eventId?: string; 
   return res.json()
 }
 
+// remove booking
 export const cancelBooking = async (id: string) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const bookingsUrl = baseUrl.replace('/events', '/bookings')
