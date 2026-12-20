@@ -140,7 +140,7 @@ export default function LoginClient() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+        <div className="flex min-w-0 flex-col justify-center p-5 sm:p-10 lg:p-12">
           <Link href="/" className="w-fit" aria-label="Eventify home">
             <BrandLogo />
           </Link>

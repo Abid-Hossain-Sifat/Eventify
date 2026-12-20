@@ -122,7 +122,7 @@ export default function RegisterClient() {
     <main className="mx-auto flex min-h-[calc(100vh-14rem)] w-full max-w-5xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid w-full overflow-hidden rounded-[24px] border border-[#E8E5DF] bg-white shadow-[0_24px_60px_-20px_rgba(20,18,31,0.12)] md:grid-cols-2">
         {/* Left Form Panel */}
-        <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+        <div className="flex min-w-0 flex-col justify-center p-5 sm:p-10 lg:p-12">
           <Link href="/" className="w-fit" aria-label="Eventify home">
             <BrandLogo />
           </Link>

@@ -151,7 +151,7 @@ export default function EventsExplorerClient({
           type="button"
           onClick={() => pushFilters({ category: 'All' }, true)}
           aria-pressed={filters.category === 'All'}
-          className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+          className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition-all sm:min-h-0 ${
             filters.category === 'All'
               ? 'bg-[#14121F] text-white shadow-xs'
               : 'border border-[#E8E5DF] bg-white text-[#5C596E] hover:border-[#6C3CE9]/40 hover:text-[#14121F]'
@@ -167,7 +167,7 @@ export default function EventsExplorerClient({
               type="button"
               onClick={() => pushFilters({ category: cat.slug }, true)}
               aria-pressed={isActive}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+              className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition-all sm:min-h-0 ${
                 isActive
                   ? 'bg-[#6C3CE9] text-white shadow-xs'
                   : 'border border-[#E8E5DF] bg-white text-[#5C596E] hover:border-[#6C3CE9]/40 hover:text-[#14121F]'
@@ -181,16 +181,16 @@ export default function EventsExplorerClient({
 
       {/* Sort & Secondary Filter Toolbar */}
       <div className="flex flex-col gap-4 rounded-2xl border border-[#E8E5DF] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <label htmlFor="sort-select" className="text-xs font-semibold text-[#5C596E]">
+        <div className="grid w-full grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="sort-select" className="w-14 shrink-0 text-xs font-semibold text-[#5C596E] sm:w-auto">
               Sort by
             </label>
             <select
               id="sort-select"
               value={filters.sort}
               onChange={(e) => pushFilters({ sort: e.target.value }, true)}
-              className="h-9 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9]"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9] sm:h-9 sm:flex-initial"
             >
               <option value="date-asc">Soonest Date</option>
               <option value="date-desc">Latest Date</option>
@@ -200,15 +200,15 @@ export default function EventsExplorerClient({
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="price-select" className="text-xs font-semibold text-[#5C596E]">
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="price-select" className="w-14 shrink-0 text-xs font-semibold text-[#5C596E] sm:w-auto">
               Price
             </label>
             <select
               id="price-select"
               value={filters.price}
               onChange={(e) => pushFilters({ price: e.target.value }, true)}
-              className="h-9 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9]"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9] sm:h-9 sm:flex-initial"
             >
               <option value="all">All Prices</option>
               <option value="free">Free Only</option>
@@ -217,15 +217,15 @@ export default function EventsExplorerClient({
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="date-select" className="text-xs font-semibold text-[#5C596E]">
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="date-select" className="w-14 shrink-0 text-xs font-semibold text-[#5C596E] sm:w-auto">
               When
             </label>
             <select
               id="date-select"
               value={filters.date}
               onChange={(e) => pushFilters({ date: e.target.value }, true)}
-              className="h-9 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9]"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] px-3 text-xs font-semibold text-[#14121F] outline-none focus:border-[#6C3CE9] sm:h-9 sm:flex-initial"
             >
               <option value="all">Any Time</option>
               <option value="upcoming">Upcoming</option>
@@ -235,16 +235,16 @@ export default function EventsExplorerClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
           {filters.organizerId && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6C3CE9]/10 px-3 py-1 text-xs font-semibold text-[#6C3CE9]">
-              <UserCheck className="size-3.5" aria-hidden="true" />
-              Organizer: {organizerName || 'Selected host'}
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#6C3CE9]/10 px-3 py-1 text-xs font-semibold text-[#6C3CE9]">
+              <UserCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Organizer: {organizerName || 'Selected host'}</span>
               <button
                 type="button"
                 onClick={() => pushFilters({ organizerId: '' }, true)}
                 aria-label="Clear organizer filter"
-                className="ml-0.5 rounded-full p-0.5 hover:bg-[#6C3CE9]/20"
+                className="ml-0.5 shrink-0 rounded-full p-0.5 hover:bg-[#6C3CE9]/20"
               >
                 <X className="size-3" aria-hidden="true" />
               </button>
@@ -261,7 +261,7 @@ export default function EventsExplorerClient({
               variant="ghost"
               size="sm"
               onClick={handleClearFilters}
-              className="text-xs text-[#6C3CE9] hover:text-[#5B2ED4]"
+              className="min-h-[44px] text-xs text-[#6C3CE9] hover:text-[#5B2ED4] sm:min-h-0"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               Clear filters
@@ -272,7 +272,7 @@ export default function EventsExplorerClient({
 
       {/* Results Area */}
       {hasError ? (
-        <div className="rounded-[20px] border border-red-200 bg-white p-12 text-center">
+        <div className="rounded-[20px] border border-red-200 bg-white p-8 text-center sm:p-12">
           <h2 className="font-display text-xl font-bold text-[#14121F]">
             Could not load events right now
           </h2>
@@ -282,17 +282,17 @@ export default function EventsExplorerClient({
           <Button
             type="button"
             onClick={() => router.refresh()}
-            className="mt-6"
+            className="mt-6 min-h-[44px]"
           >
             Try again
           </Button>
         </div>
       ) : isPending ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-[380px] animate-pulse rounded-[20px] border border-[#E8E5DF] bg-white p-4 flex flex-col gap-4"
+              className="h-[380px] min-w-0 animate-pulse rounded-[20px] border border-[#E8E5DF] bg-white p-4 flex flex-col gap-4"
             >
               <div className="aspect-[16/10] w-full rounded-xl bg-[#F3F1EC]" />
               <div className="h-5 w-3/4 rounded bg-[#F3F1EC]" />
@@ -303,9 +303,11 @@ export default function EventsExplorerClient({
         </div>
       ) : events.length > 0 ? (
         <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
-              <EventCard key={event.id} event={event} />
+              <div key={event.id} className="min-w-0">
+                <EventCard event={event} />
+              </div>
             ))}
           </div>
 
@@ -319,6 +321,7 @@ export default function EventsExplorerClient({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-[44px] sm:min-h-0"
                 disabled={currentPage <= 1}
                 onClick={() => {
                   pushFilters({ page: currentPage - 1 }, false)
@@ -346,7 +349,7 @@ export default function EventsExplorerClient({
                       pushFilters({ page: item }, false)
                       window.scrollTo({ top: 0, behavior: 'smooth' })
                     }}
-                    className={`flex size-9 items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
+                    className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-sm font-semibold transition-colors sm:min-h-0 sm:size-9 ${
                       item === currentPage
                         ? 'bg-[#6C3CE9] text-white shadow-xs'
                         : 'border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC]'
@@ -361,6 +364,7 @@ export default function EventsExplorerClient({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-[44px] sm:min-h-0"
                 disabled={currentPage >= totalPages}
                 onClick={() => {
                   pushFilters({ page: currentPage + 1 }, false)
@@ -374,7 +378,7 @@ export default function EventsExplorerClient({
           )}
         </>
       ) : (
-        <div className="rounded-[24px] border border-dashed border-[#D6D2C9] bg-white px-6 py-16 text-center">
+        <div className="rounded-[24px] border border-dashed border-[#D6D2C9] bg-white px-5 py-14 text-center sm:px-6 sm:py-16">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F3F1EC] text-[#6C3CE9]">
             <SearchX className="size-7" aria-hidden="true" />
           </div>
@@ -388,7 +392,7 @@ export default function EventsExplorerClient({
             <Button
               type="button"
               onClick={handleClearFilters}
-              className="mt-6"
+              className="mt-6 min-h-[44px]"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               Clear all filters

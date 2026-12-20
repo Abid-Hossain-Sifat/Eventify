@@ -201,7 +201,7 @@ export default function Header() {
           aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={open}
           aria-controls="mobile-nav-drawer"
-          className="inline-flex size-10 items-center justify-center rounded-xl border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] md:hidden transition-colors"
+          className="inline-flex size-11 items-center justify-center rounded-xl border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] md:hidden transition-colors"
           onClick={() => setOpen((prev) => !prev)}
         >
           {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
@@ -224,7 +224,7 @@ export default function Header() {
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    'rounded-xl px-4 py-3 text-sm font-medium transition-colors',
+                    'flex min-h-[44px] items-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-[#6C3CE9]/10 text-[#6C3CE9] font-semibold'
                       : 'text-[#5C596E] hover:bg-[#F3F1EC] hover:text-[#14121F]'
@@ -265,7 +265,7 @@ export default function Header() {
                 <Link
                   href={getProfileLink()}
                   onClick={() => setOpen(false)}
-                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#14121F] hover:bg-[#F3F1EC]"
+                  className="flex min-h-[44px] items-center rounded-xl px-4 py-2.5 text-sm font-medium text-[#14121F] hover:bg-[#F3F1EC]"
                 >
                   Profile & Settings
                 </Link>
@@ -275,7 +275,7 @@ export default function Header() {
                     setOpen(false)
                     void logout()
                   }}
-                  className="rounded-xl px-4 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                  className="flex min-h-[44px] items-center rounded-xl px-4 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50"
                 >
                   Sign out
                 </button>
@@ -283,12 +283,12 @@ export default function Header() {
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Link href="/login" onClick={() => setOpen(false)}>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="min-h-[44px] w-full">
                     Log in
                   </Button>
                 </Link>
                 <Link href="/register" onClick={() => setOpen(false)}>
-                  <Button className="w-full">Get started</Button>
+                  <Button className="min-h-[44px] w-full">Get started</Button>
                 </Link>
               </div>
             )}

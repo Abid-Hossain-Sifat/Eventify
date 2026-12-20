@@ -142,7 +142,7 @@ export default async function HomePage() {
   )
 
   return (
-    <main className="overflow-x-hidden">
+    <main>
       <Hero categories={categories} spotlightEvent={spotlightEvent} />
 
       {/* Honest Live Stats Bar (only displayed when real events exist) */}
@@ -160,7 +160,7 @@ export default async function HomePage() {
       {/* Browse by Category */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
               Browse by interest
             </p>
@@ -170,13 +170,13 @@ export default async function HomePage() {
           </div>
           <Link
             href="/events"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6C3CE9] hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#6C3CE9] hover:underline sm:min-h-0"
           >
             All events <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {categories.slice(0, 12).map((cat) => {
             const Icon = getCategoryIcon(cat.slug)
             const count = categoryEventCounts.get(cat.slug) || 0
@@ -184,13 +184,13 @@ export default async function HomePage() {
               <Link
                 key={cat.id}
                 href={`/events?category=${encodeURIComponent(cat.slug)}`}
-                className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E8E5DF] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#6C3CE9]/40 hover:shadow-[0_12px_28px_-12px_rgba(20,18,31,0.12)]"
+                className="group flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#E8E5DF] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#6C3CE9]/40 hover:shadow-[0_12px_28px_-12px_rgba(20,18,31,0.12)]"
               >
-                <span className="flex size-10 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#14121F] transition-colors group-hover:bg-[#6C3CE9] group-hover:text-white">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#14121F] transition-colors group-hover:bg-[#6C3CE9] group-hover:text-white">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <div>
-                  <p className="font-display text-sm font-bold text-[#14121F] group-hover:text-[#6C3CE9] transition-colors">
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold text-[#14121F] break-words group-hover:text-[#6C3CE9] transition-colors">
                     {cat.name}
                   </p>
                   <p className="mt-0.5 text-xs text-[#5C596E]">
@@ -206,10 +206,10 @@ export default async function HomePage() {
       </section>
 
       {/* Popular Events */}
-      <section className="border-y border-[#E8E5DF] bg-white py-16 lg:py-20">
+      <section className="border-y border-[#E8E5DF] bg-white py-14 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#C23B1E]">
                 Sorted by seats booked & upcoming dates
               </p>
@@ -217,8 +217,8 @@ export default async function HomePage() {
                 Popular events right now
               </h2>
             </div>
-            <Link href="/events">
-              <Button variant="outline" className="w-fit">
+            <Link href="/events" className="w-fit">
+              <Button variant="outline" className="min-h-[44px] w-fit sm:min-h-0">
                 View all events
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
@@ -226,13 +226,15 @@ export default async function HomePage() {
           </div>
 
           {popularEvents.length > 0 ? (
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {popularEvents.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <div key={event.id} className="min-w-0">
+                  <EventCard event={event} />
+                </div>
               ))}
             </div>
           ) : (
-            <div className="mt-8 rounded-[20px] border border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-6 py-14 text-center">
+            <div className="mt-8 rounded-[20px] border border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-5 py-12 text-center sm:px-6 sm:py-14">
               <h3 className="font-display text-xl font-bold text-[#14121F]">
                 No live events published yet
               </h3>
@@ -241,10 +243,12 @@ export default async function HomePage() {
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link href="/events">
-                  <Button variant="outline">Browse events directory</Button>
+                  <Button variant="outline" className="min-h-[44px] sm:min-h-0">
+                    Browse events directory
+                  </Button>
                 </Link>
                 <Link href="/register">
-                  <Button>Host the first event</Button>
+                  <Button className="min-h-[44px] sm:min-h-0">Host the first event</Button>
                 </Link>
               </div>
             </div>
@@ -253,7 +257,7 @@ export default async function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
             Simple from discovery to entry
@@ -266,7 +270,7 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
             {
               step: '01',
@@ -289,9 +293,9 @@ export default async function HomePage() {
           ].map((item) => (
             <div
               key={item.step}
-              className="flex flex-col justify-between rounded-[20px] border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
+              className="flex min-w-0 flex-col justify-between rounded-[20px] border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between">
                   <span className="flex size-11 items-center justify-center rounded-xl bg-[#6C3CE9]/10 text-[#6C3CE9]">
                     <item.icon className="size-5" aria-hidden="true" />
@@ -314,7 +318,7 @@ export default async function HomePage() {
 
       {/* Real Organizers (shown only when real events exist) */}
       {realOrganizers.length > 0 && (
-        <section className="border-t border-[#E8E5DF] bg-white py-16 lg:py-20">
+        <section className="border-t border-[#E8E5DF] bg-white py-14 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <PopularOrganizers organizers={realOrganizers} />
           </div>
@@ -322,10 +326,10 @@ export default async function HomePage() {
       )}
 
       {/* Trust & Why Eventify Section (replaces fake testimonials) */}
-      <section className="border-t border-[#E8E5DF] bg-[#FAF9F7] py-16 lg:py-20">
+      <section className="border-t border-[#E8E5DF] bg-[#FAF9F7] py-14 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <div>
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
                 Built for trust
               </p>
@@ -337,7 +341,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               {[
                 {
                   title: 'Clear BDT pricing',
@@ -358,7 +362,7 @@ export default async function HomePage() {
               ].map((pillar) => (
                 <div
                   key={pillar.title}
-                  className="rounded-2xl border border-[#E8E5DF] bg-white p-5 shadow-[0_2px_8px_rgba(20,18,31,0.02)]"
+                  className="min-w-0 rounded-2xl border border-[#E8E5DF] bg-white p-5 shadow-[0_2px_8px_rgba(20,18,31,0.02)]"
                 >
                   <div className="flex items-center gap-2 text-[#6C3CE9]">
                     <ShieldCheck className="size-4.5 shrink-0" aria-hidden="true" />
@@ -377,18 +381,18 @@ export default async function HomePage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+      <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
         <FAQSection />
       </section>
 
       {/* Clean Call-to-Action Banner */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-[24px] bg-[#14121F] px-8 py-12 text-white shadow-[0_24px_60px_-20px_rgba(20,18,31,0.35)] sm:px-12 sm:py-14 md:flex-row md:items-center">
-          <div className="max-w-xl">
+      <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-[24px] bg-[#14121F] px-5 py-8 text-white shadow-[0_24px_60px_-20px_rgba(20,18,31,0.35)] sm:gap-8 sm:px-12 sm:py-14 md:flex-row md:items-center">
+          <div className="min-w-0 max-w-xl">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6B4A]">
               Hosting in Dhaka?
             </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               Launch your next event and sell tickets in minutes.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-zinc-300 sm:text-base">
@@ -400,13 +404,13 @@ export default async function HomePage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="min-h-[44px] border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               >
                 Explore events
               </Button>
             </Link>
             <Link href="/register">
-              <Button size="lg">
+              <Button size="lg" className="min-h-[44px]">
                 Start hosting
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>

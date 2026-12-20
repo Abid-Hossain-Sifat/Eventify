@@ -324,9 +324,9 @@ export function EventFormPanel({ mode, eventId }: EventFormPanelProps) {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.35fr_0.65fr] items-start">
         {/* Form Card */}
-        <div className="rounded-[20px] border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_10px_rgba(20,18,31,0.03)]">
+        <div className="min-w-0 rounded-[20px] border border-[#E8E5DF] bg-white p-5 shadow-[0_2px_10px_rgba(20,18,31,0.03)] sm:p-6">
           <div className="mb-6 flex items-center gap-2 border-b border-[#E8E5DF] pb-4">
             <Sparkles className="size-5 text-[#6C3CE9]" aria-hidden="true" />
             <h2 className="font-display text-lg font-bold text-[#14121F]">
@@ -656,55 +656,57 @@ export function EventFormPanel({ mode, eventId }: EventFormPanelProps) {
         </div>
 
         {/* Live Card Preview */}
-        <aside className="space-y-3 lg:sticky lg:top-8">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-8">
           <p className="text-xs font-bold uppercase tracking-wider text-[#5C596E]">
             Live Card Preview
           </p>
 
-          <div className="overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_12px_32px_-12px_rgba(20,18,31,0.1)]">
-            <div className="relative aspect-[16/10] w-full bg-[#F3F1EC]">
+          <div className="w-full max-w-full min-w-0 box-border overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_12px_32px_-12px_rgba(20,18,31,0.1)]">
+            <div className="relative aspect-[16/10] w-full max-w-full overflow-hidden bg-[#F3F1EC]">
               <SafeEventImage
                 src={bannerPreview}
                 alt={title || 'Event banner preview'}
                 fill
-                sizes="360px"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 className="object-cover"
               />
-              <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#14121F] shadow-sm">
-                <span className="size-1.5 rounded-full bg-[#6C3CE9]" aria-hidden="true" />
-                {selectedCategoryName}
-              </span>
-              <div className="absolute right-3.5 top-3.5 flex min-w-[46px] flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 text-center shadow-sm">
-                <span className="text-[10px] font-bold tracking-wider text-[#C23B1E]">
-                  {badgeParts.month}
+              <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                <span className="inline-flex min-w-0 max-w-[calc(100%-3.75rem)] items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#14121F] shadow-sm sm:px-3">
+                  <span className="size-1.5 shrink-0 rounded-full bg-[#6C3CE9]" aria-hidden="true" />
+                  <span className="truncate">{selectedCategoryName}</span>
                 </span>
-                <span className="font-display text-base font-extrabold leading-none text-[#14121F]">
-                  {badgeParts.day}
-                </span>
+                <div className="flex min-w-[44px] shrink-0 flex-col items-center rounded-xl bg-white/95 px-2 py-1 text-center shadow-sm sm:min-w-[46px] sm:px-2.5 sm:py-1.5">
+                  <span className="text-[10px] font-bold tracking-wider text-[#C23B1E]">
+                    {badgeParts.month}
+                  </span>
+                  <span className="font-display text-sm font-extrabold leading-none text-[#14121F] sm:text-base">
+                    {badgeParts.day}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="p-5 space-y-3">
-              <h3 className="font-display text-lg font-bold text-[#14121F] line-clamp-2">
+            <div className="min-w-0 p-4 space-y-3 sm:p-5">
+              <h3 className="font-display text-lg font-bold text-[#14121F] line-clamp-2 break-words">
                 {title || 'Untitled Event'}
               </h3>
 
-              <div className="space-y-1.5 text-xs text-[#5C596E]">
-                <p className="flex items-center gap-2">
-                  <CalendarDays className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                  <span>{previewDateLabel}</span>
+              <div className="min-w-0 space-y-1.5 text-xs text-[#5C596E]">
+                <p className="flex min-w-0 items-center gap-2">
+                  <CalendarDays className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{previewDateLabel}</span>
                 </p>
-                <p className="flex items-center gap-2">
-                  <Clock3 className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                  <span>{previewTimeLabel}</span>
+                <p className="flex min-w-0 items-center gap-2">
+                  <Clock3 className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{previewTimeLabel}</span>
                 </p>
-                <p className="flex items-center gap-2">
-                  <MapPin className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                  <span className="truncate">{location || 'Dhaka Venue'}</span>
+                <p className="flex min-w-0 items-start gap-2">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words">{location || 'Dhaka Venue'}</span>
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#E8E5DF] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E5DF] pt-3">
                 <span
                   className={`font-display text-lg font-extrabold ${
                     previewPrice === 'Free' ? 'text-emerald-700' : 'text-[#14121F]'
@@ -713,7 +715,7 @@ export function EventFormPanel({ mode, eventId }: EventFormPanelProps) {
                   {previewPrice}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F1EC] px-2.5 py-1 text-[11px] font-semibold text-[#5C596E]">
-                  <Users className="size-3" aria-hidden="true" />
+                  <Users className="size-3 shrink-0" aria-hidden="true" />
                   {capacity ? `${capacity} seats` : '0 seats'}
                 </span>
               </div>

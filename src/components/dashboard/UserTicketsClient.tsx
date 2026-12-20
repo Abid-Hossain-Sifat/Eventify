@@ -93,15 +93,15 @@ export default function UserTicketsClient() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {upcomingTickets.map((booking) => (
               <article
                 key={booking.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
+                className="flex w-full max-w-full min-w-0 box-border flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
               >
-                <div className="p-5 space-y-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-display text-base font-bold text-[#14121F] line-clamp-2">
+                <div className="min-w-0 p-5 space-y-3.5">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <h2 className="min-w-0 flex-1 font-display text-base font-bold text-[#14121F] line-clamp-2 break-words">
                       {booking.event?.title || 'Event'}
                     </h2>
                     <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
@@ -109,26 +109,26 @@ export default function UserTicketsClient() {
                     </span>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-[#5C596E]">
-                    <p className="flex items-center gap-2">
-                      <CalendarDays className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                      <span>
+                  <div className="min-w-0 space-y-1.5 text-xs text-[#5C596E]">
+                    <p className="flex min-w-0 items-center gap-2">
+                      <CalendarDays className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 break-words">
                         {booking.event?.eventDate
                           ? formatEventDate(booking.event.eventDate)
                           : 'Date TBA'}
                       </span>
                     </p>
-                    <p className="flex items-center gap-2">
-                      <Clock3 className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                      <span>
+                    <p className="flex min-w-0 items-center gap-2">
+                      <Clock3 className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 break-words">
                         {booking.event?.eventDate
                           ? formatEventTime(booking.event.eventDate)
                           : 'Time TBA'}
                       </span>
                     </p>
-                    <p className="flex items-center gap-2">
-                      <MapPin className="size-3.5 text-[#6C3CE9]" aria-hidden="true" />
-                      <span className="truncate">{booking.event?.location || 'Dhaka'}</span>
+                    <p className="flex min-w-0 items-start gap-2">
+                      <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 break-words">{booking.event?.location || 'Dhaka'}</span>
                     </p>
                   </div>
 
@@ -138,7 +138,7 @@ export default function UserTicketsClient() {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-5 py-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#5C596E]">
                       Code
@@ -151,6 +151,7 @@ export default function UserTicketsClient() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-[44px] sm:min-h-0"
                     onClick={() => setActivePass(booking)}
                   >
                     <QrCode className="size-3.5" aria-hidden="true" />
@@ -166,27 +167,27 @@ export default function UserTicketsClient() {
       {pastTickets.length > 0 && (
         <section className="space-y-4 border-t border-[#E8E5DF] pt-8">
           <h2 className="font-display text-xl font-bold text-[#14121F]">Past Passes</h2>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {pastTickets.map((booking) => (
               <article
                 key={booking.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white/75 opacity-80"
+                className="flex w-full max-w-full min-w-0 box-border flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white/75 opacity-80"
               >
-                <div className="p-5 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-base font-bold text-[#14121F] line-clamp-1">
+                <div className="min-w-0 p-5 space-y-2.5">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <h3 className="min-w-0 flex-1 font-display text-base font-bold text-[#14121F] line-clamp-2 break-words">
                       {booking.event?.title || 'Event'}
                     </h3>
-                    <span className="rounded-full bg-[#F3F1EC] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#5C596E]">
+                    <span className="shrink-0 rounded-full bg-[#F3F1EC] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#5C596E]">
                       Past
                     </span>
                   </div>
-                  <p className="text-xs text-[#5C596E]">
+                  <p className="text-xs text-[#5C596E] break-words">
                     {booking.event?.eventDate
                       ? `${formatEventDate(booking.event.eventDate)} · ${formatEventTime(booking.event.eventDate)}`
                       : 'N/A'}
                   </p>
-                  <p className="text-xs text-[#5C596E] truncate">
+                  <p className="text-xs text-[#5C596E] break-words">
                     {booking.event?.location || 'Dhaka'}
                   </p>
                 </div>

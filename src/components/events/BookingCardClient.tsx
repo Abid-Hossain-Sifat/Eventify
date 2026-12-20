@@ -90,9 +90,9 @@ export default function BookingCardClient({
   return (
     <>
       {/* Desktop Sticky Booking Card */}
-      <aside className="h-fit rounded-[20px] border border-[#E8E5DF] bg-white p-6 shadow-[0_16px_40px_-14px_rgba(20,18,31,0.1)] lg:sticky lg:top-24">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+      <aside className="h-fit w-full max-w-full min-w-0 rounded-[20px] border border-[#E8E5DF] bg-white p-5 shadow-[0_16px_40px_-14px_rgba(20,18,31,0.1)] sm:p-6 lg:sticky lg:top-24">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5C596E]">
               {quantity > 1 && !isFree
                 ? `Total (${quantity} seats)`
@@ -115,7 +115,7 @@ export default function BookingCardClient({
           </div>
 
           {averageRating !== null && reviewCount > 0 && (
-            <div className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F7] border border-[#E8E5DF] px-2.5 py-1 text-xs font-bold text-[#14121F]">
+            <div className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FAF9F7] border border-[#E8E5DF] px-2.5 py-1 text-xs font-bold text-[#14121F]">
               <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
               <span>{averageRating.toFixed(1)}</span>
               <span className="font-normal text-[#5C596E]">({reviewCount})</span>
@@ -124,7 +124,7 @@ export default function BookingCardClient({
         </div>
 
         {/* Real Seats Left Indicator */}
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#FAF9F7] border border-[#E8E5DF] px-3.5 py-2.5 text-xs">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF9F7] border border-[#E8E5DF] px-3.5 py-2.5 text-xs">
           <span className="flex items-center gap-1.5 font-semibold text-[#14121F]">
             <Users className="size-4 text-[#6C3CE9]" aria-hidden="true" />
             Availability
@@ -147,13 +147,13 @@ export default function BookingCardClient({
         {/* Quantity Stepper */}
         <div className="my-5 flex items-center justify-between rounded-xl border border-[#E8E5DF] bg-[#FAF9F7] p-3">
           <span className="text-sm font-semibold text-[#14121F]">Seats</span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label="Decrease seats"
               onClick={handleDecrease}
               disabled={quantity <= 1 || isSoldOut || bookingLoading || user?.isSuspended}
-              className="flex size-8 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] disabled:opacity-40"
+              className="flex size-11 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] disabled:opacity-40 sm:size-8"
             >
               <Minus className="size-3.5" aria-hidden="true" />
             </button>
@@ -165,7 +165,7 @@ export default function BookingCardClient({
               aria-label="Increase seats"
               onClick={handleIncrease}
               disabled={quantity >= maxSeats || isSoldOut || bookingLoading || user?.isSuspended}
-              className="flex size-8 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] disabled:opacity-40"
+              className="flex size-11 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC] disabled:opacity-40 sm:size-8"
             >
               <Plus className="size-3.5" aria-hidden="true" />
             </button>
@@ -175,7 +175,7 @@ export default function BookingCardClient({
         <Button
           type="button"
           size="lg"
-          className="w-full"
+          className="min-h-[44px] w-full"
           disabled={isSoldOut || bookingLoading || user?.isSuspended}
           onClick={handleReserve}
         >
@@ -188,7 +188,7 @@ export default function BookingCardClient({
           </p>
         )}
 
-        <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-[#5C596E]">
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-[#5C596E]">
           <ShieldCheck className="size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
           Free cancellation up to 48 hours before start
         </p>
@@ -211,12 +211,12 @@ export default function BookingCardClient({
 
       {/* Mobile Sticky Bottom Booking Bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E8E5DF] bg-white/95 px-4 py-3 shadow-[0_-10px_30px_rgba(20,18,31,0.1)] backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
-          <div>
-            <p className="font-display text-lg font-extrabold text-[#14121F]">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg font-extrabold text-[#14121F]">
               {totalFormatted}
             </p>
-            <p className="text-xs font-medium text-[#5C596E]">
+            <p className="truncate text-xs font-medium text-[#5C596E]">
               {isSoldOut ? 'Sold out' : `${availableSeats} seats left · ${quantity} selected`}
             </p>
           </div>
@@ -225,7 +225,7 @@ export default function BookingCardClient({
             size="default"
             disabled={isSoldOut || bookingLoading || user?.isSuspended}
             onClick={handleReserve}
-            className="shrink-0 px-5"
+            className="min-h-[44px] shrink-0 px-5"
           >
             {bookingLoading ? 'Reserving...' : isSoldOut ? 'Sold Out' : 'Reserve'}
           </Button>

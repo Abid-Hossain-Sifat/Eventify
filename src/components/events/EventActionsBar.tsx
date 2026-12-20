@@ -96,7 +96,7 @@ export default function EventActionsBar({
         onClick={handleToggleSave}
         aria-pressed={isSaved}
         aria-label={isSaved ? 'Remove event from saved' : 'Save event'}
-        className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+        className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors sm:min-h-0 ${
           isSaved
             ? 'border-[#6C3CE9]/40 bg-[#6C3CE9]/10 text-[#6C3CE9]'
             : 'border-[#E8E5DF] bg-white text-[#14121F] hover:bg-[#F3F1EC]'
@@ -113,7 +113,7 @@ export default function EventActionsBar({
         type="button"
         onClick={handleShare}
         aria-label="Share event link"
-        className="inline-flex items-center gap-2 rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#14121F] hover:bg-[#F3F1EC] transition-colors"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E8E5DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#14121F] hover:bg-[#F3F1EC] transition-colors sm:min-h-0"
       >
         {copied ? (
           <Check className="size-4 text-emerald-600" aria-hidden="true" />

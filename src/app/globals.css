@@ -40,6 +40,7 @@ html {
   background-color: #FAF9F7;
   color: #14121F;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {

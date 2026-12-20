@@ -102,9 +102,9 @@ export default function EventReviewsClient({
         )}
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         {/* Reviews List */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {reviews.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D6D2C9] bg-white p-8 text-center">
               <p className="text-sm font-medium text-[#5C596E]">
@@ -115,24 +115,24 @@ export default function EventReviewsClient({
             reviews.map((rev) => (
               <article
                 key={rev.id}
-                className="rounded-2xl border border-[#E8E5DF] bg-white p-5 space-y-3 shadow-[0_2px_8px_rgba(20,18,31,0.02)]"
+                className="min-w-0 rounded-2xl border border-[#E8E5DF] bg-white p-5 space-y-3 shadow-[0_2px_8px_rgba(20,18,31,0.02)]"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-[#6C3CE9]/10 text-xs font-bold text-[#6C3CE9]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#6C3CE9]/10 text-xs font-bold text-[#6C3CE9]">
                       {rev.user?.name ? rev.user.name[0].toUpperCase() : 'U'}
                     </span>
-                    <span className="text-sm font-bold text-[#14121F]">
+                    <span className="truncate text-sm font-bold text-[#14121F]">
                       {rev.user?.name || 'Verified Attendee'}
                     </span>
                   </div>
-                  <span className="text-xs text-[#5C596E]">
+                  <span className="shrink-0 text-xs text-[#5C596E]">
                     {formatEventDate(rev.createdAt)}
                   </span>
                 </div>
                 <RatingStars rating={rev.rating} />
                 {rev.comment && (
-                  <p className="text-sm leading-relaxed text-[#5C596E]">
+                  <p className="break-words text-sm leading-relaxed text-[#5C596E]">
                     {rev.comment}
                   </p>
                 )}
@@ -142,7 +142,7 @@ export default function EventReviewsClient({
         </div>
 
         {/* Review Submission Form */}
-        <div className="h-fit rounded-2xl border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_10px_rgba(20,18,31,0.03)]">
+        <div className="h-fit min-w-0 rounded-2xl border border-[#E8E5DF] bg-white p-5 shadow-[0_2px_10px_rgba(20,18,31,0.03)] sm:p-6">
           <h3 className="font-display text-lg font-bold text-[#14121F]">
             Write a review
           </h3>

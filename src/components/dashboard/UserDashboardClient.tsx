@@ -177,17 +177,17 @@ export default function UserDashboardClient() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {upcomingBookings.map((booking) => (
               <article
                 key={booking.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
+                className="flex w-full max-w-full min-w-0 box-border flex-col justify-between overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
               >
-                <div className="p-6 space-y-4">
-                  <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 p-5 space-y-4 sm:p-6">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
                     <Link
                       href={booking.event?.id ? `/events/${booking.event.id}` : '/events'}
-                      className="font-display text-lg font-bold text-[#14121F] hover:text-[#6C3CE9] transition-colors line-clamp-1"
+                      className="min-w-0 flex-1 font-display text-lg font-bold text-[#14121F] hover:text-[#6C3CE9] transition-colors line-clamp-2 break-words"
                     >
                       {booking.event?.title || 'Event'}
                     </Link>
@@ -202,30 +202,30 @@ export default function UserDashboardClient() {
                     </span>
                   </div>
 
-                  <div className="space-y-2 text-xs text-[#5C596E]">
-                    <p className="flex items-center gap-2">
-                      <CalendarDays className="size-4 text-[#6C3CE9]" aria-hidden="true" />
-                      <span>
+                  <div className="min-w-0 space-y-2 text-xs text-[#5C596E]">
+                    <p className="flex min-w-0 items-center gap-2">
+                      <CalendarDays className="size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 break-words">
                         {booking.event?.eventDate
                           ? formatEventDate(booking.event.eventDate, { includeWeekday: true })
                           : 'Date TBA'}
                       </span>
                     </p>
-                    <p className="flex items-center gap-2">
-                      <Clock3 className="size-4 text-[#6C3CE9]" aria-hidden="true" />
-                      <span>
+                    <p className="flex min-w-0 items-center gap-2">
+                      <Clock3 className="size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 break-words">
                         {booking.event?.eventDate
                           ? `${formatEventTime(booking.event.eventDate)} (Dhaka)`
                           : 'Time TBA'}
                       </span>
                     </p>
-                    <p className="flex items-center gap-2">
-                      <MapPin className="size-4 text-[#6C3CE9]" aria-hidden="true" />
-                      <span className="truncate">{booking.event?.location || 'Dhaka Venue'}</span>
+                    <p className="flex min-w-0 items-start gap-2">
+                      <MapPin className="mt-0.5 size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 break-words">{booking.event?.location || 'Dhaka Venue'}</span>
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#14121F]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#14121F]">
                     <span>
                       {booking.quantity} {booking.quantity === 1 ? 'Seat' : 'Seats'}
                     </span>
@@ -233,7 +233,7 @@ export default function UserDashboardClient() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-6 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-5 py-3.5 sm:px-6">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#5C596E]">
                       Pass Code
@@ -246,6 +246,7 @@ export default function UserDashboardClient() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-[44px] sm:min-h-0"
                     onClick={() => setActivePass(booking)}
                   >
                     <QrCode className="size-3.5" aria-hidden="true" />

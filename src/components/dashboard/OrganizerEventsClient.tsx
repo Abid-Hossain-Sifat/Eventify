@@ -118,7 +118,108 @@ export default function OrganizerEventsClient() {
           />
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="md:hidden">
+          {filteredEvents.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="font-display text-base font-bold text-[#14121F]">
+                No events found
+              </p>
+              <p className="mt-1 text-sm text-[#5C596E]">
+                Click Add Event to publish your first gathering.
+              </p>
+              <Link href="/dashboard/organizer/create-event" className="mt-4 inline-block">
+                <Button size="sm" className="min-h-[44px]">Create Event</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 p-4">
+              {filteredEvents.map((ev) => {
+                const evBookings = bookings.filter(
+                  (b) =>
+                    b.eventId === ev.id &&
+                    (b.status === 'CONFIRMED' || b.status === 'PENDING' || b.status === 'COMPLETED')
+                )
+                const sold = evBookings.reduce((sum, b) => sum + b.quantity, 0)
+                const revenue = evBookings.reduce((sum, b) => sum + b.total, 0)
+                const status = ev.isDeleted
+                  ? 'Deleted'
+                  : ev.availableSeats > 0
+                  ? 'Active'
+                  : 'Sold Out'
+
+                return (
+                  <article
+                    key={ev.id}
+                    className="w-full max-w-full min-w-0 box-border overflow-hidden rounded-2xl border border-[#E8E5DF] bg-[#FAF9F7] p-4 space-y-3"
+                  >
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="font-display text-base font-bold text-[#14121F] line-clamp-2 break-words">
+                          {ev.title}
+                        </h2>
+                        <p className="mt-0.5 truncate text-xs text-[#5C596E]">
+                          {ev.category?.name || 'Event'}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          status === 'Active'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : status === 'Sold Out'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-[#F3F1EC] text-[#5C596E]'
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-[#5C596E]">
+                      <span className="break-words">
+                        {formatEventDate(ev.eventDate)} · {formatEventTime(ev.eventDate)}
+                      </span>
+                      <span className="font-semibold text-[#14121F]">
+                        {formatPriceBDT(ev.price)}
+                      </span>
+                    </div>
+
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[#E8E5DF] pt-3 text-xs">
+                      <span className="text-[#5C596E]">
+                        {sold} / {ev.totalSeats} seats ·{' '}
+                        <strong className="text-[#14121F]">{formatAmountBDT(revenue)}</strong>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/events/${ev.id}`}>
+                          <Button variant="ghost" size="sm" className="min-h-[44px]" aria-label={`View ${ev.title}`}>
+                            <ExternalLink className="size-4" aria-hidden="true" />
+                          </Button>
+                        </Link>
+                        <Link href={`/dashboard/organizer/events/${ev.id}/edit`}>
+                          <Button variant="outline" size="sm" className="min-h-[44px]">
+                            <Edit3 className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                        </Link>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="min-h-[44px]"
+                          onClick={() => handleDelete(ev.id)}
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           {filteredEvents.length === 0 ? (
             <div className="p-12 text-center">
               <p className="font-display text-base font-bold text-[#14121F]">

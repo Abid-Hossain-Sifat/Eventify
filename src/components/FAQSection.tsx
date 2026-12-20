@@ -31,8 +31,8 @@ export function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
 
   return (
-    <div className="grid gap-10 rounded-[24px] border border-[#E8E5DF] bg-white p-7 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:p-12 shadow-[0_4px_20px_-8px_rgba(20,18,31,0.06)]">
-      <div>
+    <div className="grid grid-cols-1 gap-8 rounded-[24px] border border-[#E8E5DF] bg-white p-5 sm:gap-10 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:p-12 shadow-[0_4px_20px_-8px_rgba(20,18,31,0.06)]">
+      <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
           Need to know
         </p>
@@ -44,7 +44,7 @@ export function FAQSection() {
         </p>
       </div>
 
-      <div className="divide-y divide-[#E8E5DF] border-t border-[#E8E5DF] lg:border-t-0">
+      <div className="min-w-0 divide-y divide-[#E8E5DF] border-t border-[#E8E5DF] pt-2 lg:border-t-0 lg:pt-0">
         {faqs.map((item, idx) => {
           const isOpen = openIndex === idx
           const panelId = `faq-panel-${idx}`
@@ -57,9 +57,9 @@ export function FAQSection() {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="flex w-full items-center justify-between gap-4 py-1 text-left font-display text-base font-bold text-[#14121F] hover:text-[#6C3CE9] transition-colors"
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 py-1 text-left font-display text-base font-bold text-[#14121F] hover:text-[#6C3CE9] transition-colors"
               >
-                <span>{item.question}</span>
+                <span className="min-w-0 break-words">{item.question}</span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
@@ -73,7 +73,7 @@ export function FAQSection() {
                 role="region"
                 aria-labelledby={buttonId}
                 hidden={!isOpen}
-                className="mt-2.5 pr-6 text-sm leading-relaxed text-[#5C596E]"
+                className="mt-2 pr-2 text-sm leading-relaxed text-[#5C596E] sm:pr-6"
               >
                 {item.answer}
               </div>

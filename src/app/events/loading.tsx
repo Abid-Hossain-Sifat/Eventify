@@ -15,11 +15,11 @@ export default function EventsLoading() {
         ))}
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="h-[380px] animate-pulse rounded-[20px] border border-[#E8E5DF] bg-white p-4 flex flex-col gap-4"
+            className="h-[380px] w-full max-w-full min-w-0 animate-pulse rounded-[20px] border border-[#E8E5DF] bg-white p-4 flex flex-col gap-4"
           >
             <div className="aspect-[16/10] w-full rounded-xl bg-[#F3F1EC]" />
             <div className="h-5 w-3/4 rounded bg-[#F3F1EC]" />
