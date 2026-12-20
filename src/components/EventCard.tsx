@@ -1,98 +1,120 @@
-'use client'
-
-import React, { useState } from 'react'
-import Image from 'next/image'
+import React from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, CalendarDays, MapPin, Clock3 } from 'lucide-react'
-import { EventItem } from '@/lib/types'
-import { Button } from '@/components/ui/button'
-import { motion } from 'framer-motion'
+import { ArrowUpRight, Clock3, MapPin, Users } from 'lucide-react'
+import type { EventItem } from '@/lib/types'
+import {
+  formatEventDate,
+  formatEventDateBadge,
+  formatEventTime,
+  formatPriceBDT,
+} from '@/lib/format'
+import { SafeEventImage } from '@/components/ui/SafeEventImage'
 
 export default function EventCard({ event }: { event: EventItem }) {
-  const [imgLoaded, setImgLoaded] = useState(false)
-  const dateObj = new Date(event.eventDate)
-  
-  const formattedDate = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-  }).format(dateObj)
-
-  const formattedTime = new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(dateObj)
-
-  const imageUrl = event.image || "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85"
+  const { month, day } = formatEventDateBadge(event.eventDate)
+  const formattedDate = formatEventDate(event.eventDate)
+  const formattedTime = formatEventTime(event.eventDate, event.endTime)
+  const priceLabel = formatPriceBDT(event.price)
+  const isFree = priceLabel === 'Free'
+  const isSoldOut = event.availableSeats <= 0
+  const isLowSeats = event.availableSeats > 0 && event.availableSeats <= 10
 
   return (
-    <motion.article 
-      whileHover={{ y: -6, scale: 1.01 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="group backdrop-blur-md bg-[#0c0a18]/45 border border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:border-primary/30 hover:shadow-[0_12px_40px_rgba(168,85,247,0.12)] overflow-hidden rounded-2xl flex flex-col h-full"
+    <Link
+      href={`/events/${event.id}`}
+      className="group block h-full rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3CE9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F7]"
     >
-      <Link href={`/events/${event.id}`} className="block overflow-hidden relative aspect-[1.5] w-full cursor-pointer bg-white/5">
-        {!imgLoaded && (
-          <div className="absolute inset-0 bg-white/5 animate-pulse z-10" />
-        )}
-        <Image
-          src={imageUrl}
-          alt={event.title}
-          fill
-          unoptimized
-          onLoad={() => setImgLoaded(true)}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      </Link>
-      
-      <div className="flex flex-col gap-4 p-6 flex-1 justify-between">
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="rounded-lg bg-primary/10 border border-primary/20 px-2.5 py-1 text-xs font-semibold text-primary shadow-[0_0_12px_rgba(168,85,247,0.15)]">
-              {event.category?.name || "Event"}
+      <article className="flex h-full flex-col overflow-hidden rounded-[20px] border border-[#E8E5DF] bg-white shadow-[0_2px_10px_rgba(20,18,31,0.03)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-[#6C3CE9]/35 group-hover:shadow-[0_18px_38px_-14px_rgba(20,18,31,0.14)]">
+        {/* Hero Cover Image */}
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F3F1EC]">
+          <SafeEventImage
+            src={event.image}
+            alt={event.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14121F]/25 via-transparent to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-80" />
+
+          {/* Category Badge */}
+          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#14121F] shadow-sm backdrop-blur-xs">
+            <span className="size-1.5 rounded-full bg-[#6C3CE9]" aria-hidden="true" />
+            {event.category?.name || 'Event'}
+          </span>
+
+          {/* Date Badge */}
+          <div
+            aria-label={`Event date ${formattedDate}`}
+            className="absolute right-3.5 top-3.5 flex min-w-[46px] flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 text-center shadow-sm backdrop-blur-xs"
+          >
+            <span className="text-[10px] font-bold tracking-wider text-[#C23B1E]">
+              {month}
             </span>
-            <span className="text-xs font-medium text-zinc-400 font-sans">
-              {event.availableSeats} spots left
+            <span className="font-display text-base font-extrabold leading-none text-[#14121F]">
+              {day}
             </span>
           </div>
+        </div>
 
-          <Link href={`/events/${event.id}`}>
-            <h3 className="text-xl font-bold tracking-tight text-white hover:text-primary transition-colors line-clamp-1">
+        {/* Card Content */}
+        <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+          <div>
+            <h3 className="font-display text-lg font-bold leading-snug text-[#14121F] transition-colors group-hover:text-[#6C3CE9] line-clamp-2">
               {event.title}
             </h3>
-          </Link>
-          
-          <div className="mt-4 flex flex-col gap-2.5 text-xs text-zinc-400 font-sans">
-            <span className="flex items-center gap-2">
-              <CalendarDays className="size-4 text-primary" />
-              {formattedDate}
-            </span>
-            <span className="flex items-center gap-2">
-              <Clock3 className="size-4 text-primary" />
-              {formattedTime}
-            </span>
-            <span className="flex items-center gap-2">
-              <MapPin className="size-4 text-primary" />
-              {event.location}
-            </span>
+
+            <div className="mt-3.5 flex flex-col gap-2 text-xs text-[#5C596E]">
+              <p className="flex items-center gap-2">
+                <Clock3 className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                <span className="truncate">
+                  {formattedDate} · {formattedTime}
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <MapPin className="size-3.5 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                <span className="truncate">{event.location}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Footer: Price & Seats */}
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#E8E5DF] pt-4">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={`font-display text-lg font-extrabold ${
+                  isFree ? 'text-emerald-700' : 'text-[#14121F]'
+                }`}
+              >
+                {priceLabel}
+              </span>
+              {!isFree && (
+                <span className="text-xs text-[#5C596E]">/ seat</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  isSoldOut
+                    ? 'bg-red-50 text-red-700'
+                    : isLowSeats
+                    ? 'bg-[#FF6B4A]/15 text-[#B83218]'
+                    : 'bg-[#F3F1EC] text-[#5C596E]'
+                }`}
+              >
+                <Users className="size-3" aria-hidden="true" />
+                {isSoldOut ? 'Sold out' : `${event.availableSeats} left`}
+              </span>
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center rounded-full bg-[#F3F1EC] text-[#14121F] transition-colors group-hover:bg-[#6C3CE9] group-hover:text-white"
+              >
+                <ArrowUpRight className="size-4" />
+              </span>
+            </div>
           </div>
         </div>
-
-        <div className="flex items-center justify-between border-t border-white/5 pt-4 mt-2">
-          <span className="font-bold text-white text-lg">
-            ${event.price}
-            <span className="ml-1 text-xs font-normal text-zinc-400 font-sans">/ ticket</span>
-          </span>
-          <Link href={`/events/${event.id}`} className="cursor-pointer">
-            <Button size="sm" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_2px_10px_rgba(168,85,247,0.2)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:brightness-110 cursor-pointer">
-              Book Spot <ArrowUpRight className="size-3.5 ml-1" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </motion.article>
+      </article>
+    </Link>
   )
 }

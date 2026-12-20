@@ -1,3 +1,5 @@
+import type { BookingItem, EventItem } from './types'
+
 // get auth token
 export const getAuthToken = (): string => {
   if (typeof window === 'undefined') return ''
@@ -8,7 +10,7 @@ export const getAuthToken = (): string => {
 const apiFetch = (url: string, options: RequestInit = {}) => {
   const token = getAuthToken()
   const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string> || {}),
+    ...((options.headers as Record<string, string>) || {}),
   }
   if (token) {
     headers['Authorization'] = `Bearer ${token}`
@@ -65,7 +67,6 @@ export const loginUser = async (data: object) => {
   return res.json()
 }
 
-
 // get users
 export const getUsers = async () => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
@@ -85,7 +86,17 @@ export const deleteUser = async (id: string) => {
 }
 
 // edit user
-export const updateUser = async (id: string, data: any) => {
+export const updateUser = async (
+  id: string,
+  data: Partial<{
+    name: string
+    email: string
+    password: string
+    role: string
+    isSuspended: boolean
+    profileImage: string | null
+  }>
+) => {
   const meUrl = process.env.NEXT_PUBLIC_API_URL_USERS_ME || ''
   const url = `${meUrl.replace('/me', '')}/${id}`
   const res = await apiFetch(url, {
@@ -107,6 +118,7 @@ export interface GetEventsParams {
   sortBy?: string
   order?: string
   organizerId?: string
+  includeDeleted?: boolean
 }
 
 // get events
@@ -134,11 +146,42 @@ export const getEvents = async (params?: GetEventsParams) => {
   if (params?.organizerId) {
     urlParams.append('organizerId', params.organizerId)
   }
+  if (params?.includeDeleted) {
+    urlParams.append('includeDeleted', 'true')
+  }
 
   const query = urlParams.toString()
   const finalUrl = query ? `${baseUrl}?${query}` : baseUrl
   const res = await apiFetch(finalUrl)
   return res.json()
+}
+
+// fetch all events across backend pages (bypasses default 10-item cap)
+export const getAllEvents = async (params?: Omit<GetEventsParams, 'page' | 'limit'>) => {
+  const firstRes = await getEvents({ ...params, page: 1, limit: 100 })
+  if (!firstRes?.success) return firstRes
+
+  const allEvents: EventItem[] = [...(firstRes.data || [])]
+  const totalPages = firstRes.pagination?.totalPages || 1
+
+  if (totalPages > 1) {
+    const pagesToFetch = Math.min(totalPages, 15)
+    const requests = []
+    for (let page = 2; page <= pagesToFetch; page += 1) {
+      requests.push(getEvents({ ...params, page, limit: 100 }))
+    }
+    const results = await Promise.all(requests)
+    for (const res of results) {
+      if (res?.success && Array.isArray(res.data)) {
+        allEvents.push(...res.data)
+      }
+    }
+  }
+
+  return {
+    ...firstRes,
+    data: allEvents,
+  }
 }
 
 // get event by id
@@ -269,16 +312,19 @@ export const deleteEvent = async (id: string) => {
 }
 
 // edit event
-export const updateEvent = async (id: string, eventData: Partial<{
-  title: string
-  description: string
-  location: string
-  eventDate: string
-  price: number
-  totalSeats: number
-  image?: string
-  categoryId: string
-}>) => {
+export const updateEvent = async (
+  id: string,
+  eventData: Partial<{
+    title: string
+    description: string
+    location: string
+    eventDate: string
+    price: number
+    totalSeats: number
+    image?: string
+    categoryId: string
+  }>
+) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const res = await apiFetch(`${baseUrl}/${id}`, {
     method: 'PATCH',
@@ -290,22 +336,61 @@ export const updateEvent = async (id: string, eventData: Partial<{
   return res.json()
 }
 
+export interface GetBookingsParams {
+  userId?: string
+  eventId?: string
+  status?: string
+  page?: number
+  limit?: number
+  from?: string
+  to?: string
+}
+
 // get bookings
-export const getBookings = async (params?: { userId?: string; eventId?: string; status?: string; limit?: number; from?: string; to?: string }) => {
+export const getBookings = async (params?: GetBookingsParams) => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL_EVENTS || ''
   const bookingsUrl = baseUrl.replace('/events', '/bookings')
   const urlParams = new URLSearchParams()
   if (params?.userId) urlParams.append('userId', params.userId)
   if (params?.eventId) urlParams.append('eventId', params.eventId)
   if (params?.status) urlParams.append('status', params.status)
+  if (params?.page) urlParams.append('page', params.page.toString())
   if (params?.limit) urlParams.append('limit', params.limit.toString())
   if (params?.from) urlParams.append('from', params.from)
   if (params?.to) urlParams.append('to', params.to)
-  
+
   const query = urlParams.toString()
   const finalUrl = query ? `${bookingsUrl}?${query}` : bookingsUrl
   const res = await apiFetch(finalUrl)
   return res.json()
+}
+
+// fetch all bookings across backend pages (bypasses default 10-item cap)
+export const getAllBookings = async (params?: Omit<GetBookingsParams, 'page' | 'limit'>) => {
+  const firstRes = await getBookings({ ...params, page: 1, limit: 100 })
+  if (!firstRes?.success) return firstRes
+
+  const allBookings: BookingItem[] = [...(firstRes.data || [])]
+  const totalPages = firstRes.pagination?.totalPages || 1
+
+  if (totalPages > 1) {
+    const pagesToFetch = Math.min(totalPages, 15)
+    const requests = []
+    for (let page = 2; page <= pagesToFetch; page += 1) {
+      requests.push(getBookings({ ...params, page, limit: 100 }))
+    }
+    const results = await Promise.all(requests)
+    for (const res of results) {
+      if (res?.success && Array.isArray(res.data)) {
+        allBookings.push(...res.data)
+      }
+    }
+  }
+
+  return {
+    ...firstRes,
+    data: allBookings,
+  }
 }
 
 // remove booking
@@ -317,4 +402,3 @@ export const cancelBooking = async (id: string) => {
   })
   return res.json()
 }
-

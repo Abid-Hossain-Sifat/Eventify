@@ -1,62 +1,86 @@
 'use client'
 
-import { motion, Variants } from "framer-motion"
+import React, { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 const faqs = [
-  ["How do I book an event?", "Choose an event, select Book now, and follow the secure checkout steps. Your confirmation will arrive by email."],
-  ["Can I get a refund?", "Refund policies vary by organizer and are shown on each event detail page before you book."],
-  ["How can I host an event?", "Create an organizer account from your dashboard, add your event details, and publish when you are ready."],
+  {
+    question: 'How do I reserve or book tickets on Eventify?',
+    answer:
+      'Pick any upcoming event, choose how many seats you need on the event detail page, and click Reserve. Your digital pass and booking ID appear immediately inside your Attendee Dashboard.',
+  },
+  {
+    question: 'How are ticket prices displayed and handled?',
+    answer:
+      'All ticket prices are listed in Bangladeshi Taka (৳ BDT). Free community events are clearly labeled as Free with zero checkout charges.',
+  },
+  {
+    question: 'Can I cancel a booking if my plans change?',
+    answer:
+      'Yes. You can cancel active reservations directly from your Booking History in the Attendee Dashboard. Cancelling restores your seats back to the event availability pool right away.',
+  },
+  {
+    question: 'How can I host and sell tickets for my own event in Dhaka?',
+    answer:
+      'Create a free account and select the Organizer role during registration. Once logged in, head to your Organizer Dashboard to publish events, track ticket sales, and manage attendees.',
+  },
 ]
 
-const containerVariants: Variants = {
-  initial: {},
-  whileInView: {
-    transition: {
-      staggerChildren: 0.1
-    }
-  }
-}
-
-const itemVariants: Variants = {
-  initial: { opacity: 0, x: -15 },
-  whileInView: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.4, ease: "easeOut" }
-  }
-}
-
 export function FAQSection() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0)
+
   return (
-    <div className="border border-white/5 bg-white/[0.01] p-8 md:p-12 rounded-3xl grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <div className="grid gap-10 rounded-[24px] border border-[#E8E5DF] bg-white p-7 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:p-12 shadow-[0_4px_20px_-8px_rgba(20,18,31,0.06)]">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Need to know</p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl text-white">Questions, answered.</h2>
-        <p className="mt-4 max-w-sm leading-relaxed text-zinc-400 font-sans">
-          Everything you need to make your next experience easy from start to finish.
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+          Need to know
+        </p>
+        <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+          Questions, answered.
+        </h2>
+        <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#5C596E] sm:text-base">
+          Everything you need to discover events, reserve passes, or host your own gathering across Dhaka.
         </p>
       </div>
-      <motion.div 
-        variants={containerVariants}
-        initial="initial"
-        whileInView="whileInView"
-        viewport={{ once: true, margin: "-100px" }}
-        className="border-t border-white/5"
-      >
-        {faqs.map(([question, answer]) => (
-          <motion.details 
-            key={question} 
-            variants={itemVariants}
-            className="group border-b border-white/5 py-5 font-sans"
-          >
-            <summary className="cursor-pointer list-none font-semibold text-white hover:text-primary transition-colors marker:hidden flex items-center justify-between">
-              <span>{question}</span>
-              <span className="text-xl text-primary transition-transform duration-300 group-open:rotate-45">+</span>
-            </summary>
-            <p className="mt-3 max-w-xl leading-relaxed text-zinc-400 font-sans">{answer}</p>
-          </motion.details>
-        ))}
-      </motion.div>
+
+      <div className="divide-y divide-[#E8E5DF] border-t border-[#E8E5DF] lg:border-t-0">
+        {faqs.map((item, idx) => {
+          const isOpen = openIndex === idx
+          const panelId = `faq-panel-${idx}`
+          const buttonId = `faq-trigger-${idx}`
+          return (
+            <div key={item.question} className="py-4 first:pt-0 last:pb-0">
+              <button
+                id={buttonId}
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => setOpenIndex(isOpen ? null : idx)}
+                className="flex w-full items-center justify-between gap-4 py-1 text-left font-display text-base font-bold text-[#14121F] hover:text-[#6C3CE9] transition-colors"
+              >
+                <span>{item.question}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    'size-5 shrink-0 text-[#6C3CE9] transition-transform duration-200',
+                    isOpen && 'rotate-180'
+                  )}
+                />
+              </button>
+              <div
+                id={panelId}
+                role="region"
+                aria-labelledby={buttonId}
+                hidden={!isOpen}
+                className="mt-2.5 pr-6 text-sm leading-relaxed text-[#5C596E]"
+              >
+                {item.answer}
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

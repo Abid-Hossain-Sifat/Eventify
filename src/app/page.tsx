@@ -1,396 +1,417 @@
-'use client'
-
-import React, { useState, useEffect } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Compass, Heart, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  Compass,
+  Cpu,
+  Dumbbell,
+  GraduationCap,
+  HeartPulse,
+  Landmark,
+  Mic2,
+  Music,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Trophy,
+  Utensils,
+} from 'lucide-react'
 import Hero from '@/components/Hero'
 import EventCard from '@/components/EventCard'
 import { StatsSection } from '@/components/StatsSection'
-import { PopularOrganizers } from '@/components/PopularOrganizers'
+import { PopularOrganizers, type RealOrganizerSummary } from '@/components/PopularOrganizers'
 import { FAQSection } from '@/components/FAQSection'
 import { Button } from '@/components/ui/button'
-import { EventItem } from '@/lib/types'
-import { motion, Variants } from 'framer-motion'
-import { getEvents } from '@/lib/data'
+import {
+  fetchAllEventsServer,
+  fetchCategoriesServer,
+  SEEDED_CATEGORIES_FALLBACK,
+} from '@/lib/server-api'
+import type { EventItem } from '@/lib/types'
 
-const testimonials = [
-  { quote: "Eventify makes finding something great feel effortless. I found my new favorite monthly event in under a minute.", name: "Maya Chen", role: "Product designer" },
-  { quote: "The best events are the ones you almost didn't go to. Eventify gets me to those moments every time.", name: "Jordan Ellis", role: "Founder, Good Day" },
-]
+export const revalidate = 60
 
-const fallbackEvents: EventItem[] = [
-  {
-    id: "future-forward",
-    title: "Future Forward Summit",
-    categoryId: "tech-id",
-    category: { id: "tech-id", name: "Technology" },
-    eventDate: "2026-10-18T09:00:00.000Z",
-    location: "Austin Convention Center",
-    price: 149,
-    availableSeats: 458,
-    totalSeats: 500,
-    organizerId: "org-1",
-    organizer: { id: "org-1", name: "Future Labs", email: "futurelabs@example.com" },
-    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85",
-    description: "A full day of bold ideas, practical insights, and the people building what comes next. Meet founders, makers, and creative technologists shaping our shared future.",
-    isDeleted: false,
-    createdAt: "2026-08-11T00:00:00.000Z",
-    updatedAt: "2026-08-11T00:00:00.000Z"
-  },
-  {
-    id: "neon-nights",
-    title: "Neon Nights Festival",
-    categoryId: "music-id",
-    category: { id: "music-id", name: "Music" },
-    eventDate: "2026-11-07T18:30:00.000Z",
-    location: "The Grove, Los Angeles",
-    price: 85,
-    availableSeats: 1072,
-    totalSeats: 1200,
-    organizerId: "org-2",
-    organizer: { id: "org-2", name: "Sound & City", email: "soundcity@example.com" },
-    image: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1000&q=85",
-    description: "An electric evening of live music, late-night food, and unforgettable moments under the city lights.",
-    isDeleted: false,
-    createdAt: "2026-08-11T00:00:00.000Z",
-    updatedAt: "2026-08-11T00:00:00.000Z"
-  },
-  {
-    id: "founders-table",
-    title: "The Founders Table",
-    categoryId: "biz-id",
-    category: { id: "biz-id", name: "Business" },
-    eventDate: "2026-09-26T19:00:00.000Z",
-    location: "The Hoxton, Chicago",
-    price: 65,
-    availableSeats: 62,
-    totalSeats: 80,
-    organizerId: "org-3",
-    organizer: { id: "org-3", name: "Good Company", email: "goodcompany@example.com" },
-    image: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=85",
-    description: "An intimate dinner for ambitious builders to exchange hard-won lessons, honest stories, and meaningful introductions.",
-    isDeleted: false,
-    createdAt: "2026-08-11T00:00:00.000Z",
-    updatedAt: "2026-08-11T00:00:00.000Z"
-  }
-]
+export const metadata: Metadata = {
+  title: 'Eventify — Discover Concerts, Tech Talks & Workshops in Dhaka',
+  description:
+    'Browse upcoming events in Dhaka, filter by category, check real-time seat availability, and reserve tickets transparently in BDT.',
+}
 
-const fadeInUp: Variants = {
-  initial: { opacity: 0, y: 30 },
-  whileInView: { 
-    opacity: 1, 
-    y: 0,
-    transition: { duration: 0.6, ease: "easeOut" }
+function getCategoryIcon(slug: string) {
+  switch (slug) {
+    case 'music':
+      return Music
+    case 'concert':
+      return Mic2
+    case 'technology':
+      return Cpu
+    case 'business':
+      return Briefcase
+    case 'design':
+      return Palette
+    case 'wellness':
+      return HeartPulse
+    case 'sports':
+      return Trophy
+    case 'food-drink':
+      return Utensils
+    case 'arts-culture':
+      return Landmark
+    case 'health-fitness':
+      return Dumbbell
+    case 'education':
+      return GraduationCap
+    default:
+      return Sparkles
   }
 }
 
-const staggerContainer: Variants = {
-  initial: {},
-  whileInView: {
-    transition: {
-      staggerChildren: 0.08
+/**
+ * Deterministic "Popular" ordering rule:
+ * 1. Upcoming events come before past events.
+ * 2. Most seats booked (totalSeats - availableSeats) descending.
+ * 3. Soonest eventDate ascending as tie-breaker.
+ */
+function sortPopularEvents(events: EventItem[]): EventItem[] {
+  const now = Date.now()
+  return [...events].sort((a, b) => {
+    const aTime = new Date(a.eventDate).getTime()
+    const bTime = new Date(b.eventDate).getTime()
+    const aUpcoming = aTime >= now ? 1 : 0
+    const bUpcoming = bTime >= now ? 1 : 0
+    if (bUpcoming !== aUpcoming) return bUpcoming - aUpcoming
+
+    const aBooked = Math.max(0, a.totalSeats - a.availableSeats)
+    const bBooked = Math.max(0, b.totalSeats - b.availableSeats)
+    if (bBooked !== aBooked) return bBooked - aBooked
+
+    return aTime - bTime
+  })
+}
+
+export default async function HomePage() {
+  const [eventsResult, categoriesResult] = await Promise.all([
+    fetchAllEventsServer({}, 60),
+    fetchCategoriesServer(60),
+  ])
+
+  const allEvents = eventsResult.events
+  const categories =
+    categoriesResult.categories.length > 0
+      ? categoriesResult.categories
+      : SEEDED_CATEGORIES_FALLBACK
+
+  const popularEvents = sortPopularEvents(allEvents).slice(0, 6)
+  const spotlightEvent = popularEvents[0] || null
+
+  // Real counts per category derived strictly from fetched events
+  const categoryEventCounts = new Map<string, number>()
+  for (const ev of allEvents) {
+    const slug = ev.category?.slug
+    if (slug) {
+      categoryEventCounts.set(slug, (categoryEventCounts.get(slug) || 0) + 1)
     }
   }
-}
 
-const staggerItem: Variants = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: { 
-    opacity: 1, 
-    y: 0,
-    transition: { duration: 0.5, ease: 'easeOut' }
-  }
-}
-
-export default function HomePage() {
-  const [popularEvents, setPopularEvents] = useState<EventItem[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchPopularEvents = async () => {
-      setLoading(true)
-      try {
-        const data = await getEvents()
-        if (data && data.success) {
-          const allEvents: EventItem[] = data.data || []
-          const sorted = [...allEvents].sort((a: EventItem, b: EventItem) => {
-            const aRating = a.reviews && a.reviews.length > 0
-              ? a.reviews.reduce((acc: number, r: { rating: number }) => acc + r.rating, 0) / a.reviews.length
-              : 0
-            const bRating = b.reviews && b.reviews.length > 0
-              ? b.reviews.reduce((acc: number, r: { rating: number }) => acc + r.rating, 0) / b.reviews.length
-              : 0
-            
-            if (bRating !== aRating) {
-              return bRating - aRating
-            }
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          })
-          setPopularEvents(sorted.slice(0, 3))
-        }
-      } catch (err) {
-        console.error("Failed to fetch popular events:", err)
-      } finally {
-        setLoading(false)
+  // Real organizers aggregated strictly from fetched events
+  const organizerMap = new Map<string, RealOrganizerSummary>()
+  for (const ev of allEvents) {
+    if (ev.organizer?.id && ev.organizer?.name) {
+      const existing = organizerMap.get(ev.organizer.id)
+      if (existing) {
+        existing.eventCount += 1
+      } else {
+        organizerMap.set(ev.organizer.id, {
+          id: ev.organizer.id,
+          name: ev.organizer.name,
+          eventCount: 1,
+        })
       }
     }
-    fetchPopularEvents()
-  }, [])
+  }
+  const realOrganizers = Array.from(organizerMap.values())
+    .sort((a, b) => b.eventCount - a.eventCount)
+    .slice(0, 4)
 
-  const displayEvents = popularEvents.length > 0 ? popularEvents : fallbackEvents
+  const openSeatsCount = allEvents.reduce(
+    (sum, ev) => sum + Math.max(0, ev.availableSeats),
+    0
+  )
 
   return (
-    <main className="overflow-hidden">
-      <Hero />
-      
-      {/* Popular near you */}
-      <section className="w-full bg-[#161624] border-b border-white/5 py-16 lg:py-24">
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <motion.div 
-            variants={fadeInUp}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-            className="flex items-end justify-between gap-6"
+    <main className="overflow-x-hidden">
+      <Hero categories={categories} spotlightEvent={spotlightEvent} />
+
+      {/* Honest Live Stats Bar (only displayed when real events exist) */}
+      {allEvents.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+          <StatsSection
+            liveEventsCount={allEvents.length}
+            categoriesCount={categories.length}
+            openSeatsCount={openSeatsCount}
+            organizersCount={organizerMap.size}
+          />
+        </section>
+      )}
+
+      {/* Browse by Category */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+              Browse by interest
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+              Explore categories in Dhaka
+            </h2>
+          </div>
+          <Link
+            href="/events"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6C3CE9] hover:underline"
           >
+            All events <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {categories.slice(0, 12).map((cat) => {
+            const Icon = getCategoryIcon(cat.slug)
+            const count = categoryEventCounts.get(cat.slug) || 0
+            return (
+              <Link
+                key={cat.id}
+                href={`/events?category=${encodeURIComponent(cat.slug)}`}
+                className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E8E5DF] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#6C3CE9]/40 hover:shadow-[0_12px_28px_-12px_rgba(20,18,31,0.12)]"
+              >
+                <span className="flex size-10 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#14121F] transition-colors group-hover:bg-[#6C3CE9] group-hover:text-white">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-sm font-bold text-[#14121F] group-hover:text-[#6C3CE9] transition-colors">
+                    {cat.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5C596E]">
+                    {count > 0
+                      ? `${count} ${count === 1 ? 'event' : 'events'}`
+                      : 'Browse'}
+                  </p>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Popular Events */}
+      <section className="border-y border-[#E8E5DF] bg-white py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-                Worth leaving the house for
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#C23B1E]">
+                Sorted by seats booked & upcoming dates
               </p>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl text-white">
-                Popular near you
+              <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+                Popular events right now
               </h2>
             </div>
-            <Link href="/events" className="hidden sm:block">
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Button variant="ghost" className="text-zinc-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer">
-                  View all <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
-                </Button>
-              </motion.div>
-            </Link>
-          </motion.div>
-          
-          <motion.div 
-            key={loading ? 'loading' : 'loaded'}
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-            className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {loading ? (
-              [...Array(3)].map((_, i) => (
-                <div key={i} className="animate-pulse rounded-2xl bg-[#0c0a18]/45 border border-white/5 h-[380px] flex flex-col p-6 gap-4">
-                  <div className="bg-white/5 rounded-xl aspect-[1.5] w-full" />
-                  <div className="h-4 bg-white/5 rounded w-1/3" />
-                  <div className="h-6 bg-white/5 rounded w-3/4" />
-                  <div className="h-4 bg-white/5 rounded w-1/2 mt-auto" />
-                </div>
-              ))
-            ) : (
-              displayEvents.map((event) => (
-                <motion.div key={event.id} variants={staggerItem}>
-                  <EventCard event={event} />
-                </motion.div>
-              ))
-            )}
-          </motion.div>
-          
-          <motion.div 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mt-12 text-center sm:hidden"
-          >
             <Link href="/events">
-              <Button variant="outline" className="w-full border-white/10 bg-white/5 text-white cursor-pointer">
-                View all events <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
+              <Button variant="outline" className="w-fit">
+                View all events
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </Link>
-          </motion.div>
+          </div>
+
+          {popularEvents.length > 0 ? (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {popularEvents.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-8 rounded-[20px] border border-dashed border-[#E8E5DF] bg-[#FAF9F7] px-6 py-14 text-center">
+              <h3 className="font-display text-xl font-bold text-[#14121F]">
+                No live events published yet
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#5C596E]">
+                New concerts, workshops, and community meetups in Dhaka will appear here as soon as organizers publish them.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link href="/events">
+                  <Button variant="outline">Browse events directory</Button>
+                </Link>
+                <Link href="/register">
+                  <Button>Host the first event</Button>
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Stats Section */}
-      <motion.section 
-        variants={fadeInUp}
-        initial="initial"
-        whileInView="whileInView"
-        viewport={{ once: true, margin: "-100px" }}
-        className="w-full bg-[#07070b] border-b border-white/5 py-16 lg:py-20"
-      >
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <StatsSection />
+      {/* How It Works */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+            Simple from discovery to entry
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+            How Eventify works
+          </h2>
+          <p className="mt-3 text-base text-[#5C596E]">
+            Whether you are planning your Friday night in Dhaka or launching a 300-seat tech conference, everything takes minutes.
+          </p>
         </div>
-      </motion.section>
 
-      {/* Replaced bg-foreground block with beautiful cosmic gradient section */}
-      <section className="relative border-b border-white/5 bg-gradient-to-b from-[#14102c]/85 to-background/50 py-20 lg:py-24">
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8 relative z-10">
-          <motion.div 
-            variants={fadeInUp}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-            className="max-w-xl"
-          >
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-              It starts with a yes
-            </p>
-            <h2 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl text-white">
-              A better way to spend your time.
-            </h2>
-            <p className="mt-5 leading-relaxed text-zinc-400 font-sans">
-              Life is made of the moments between the big moments. We make it easier to find more of the good ones.
-            </p>
-          </motion.div>
-          
-          <motion.div 
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-            className="mt-16 grid gap-10 md:grid-cols-3 font-sans"
-          >
-            {[
-              {
-                icon: Compass,
-                title: 'Find your people',
-                text: 'Browse experiences built around the things that light you up.',
-              },
-              {
-                icon: Sparkles,
-                title: 'Choose your vibe',
-                text: 'From low-key to all-in, filter by what feels right today.',
-              },
-              {
-                icon: Heart,
-                title: 'Make it count',
-                text: 'Book in a few taps and show up ready for something new.',
-              },
-            ].map((item) => (
-              <motion.div 
-                key={item.title} 
-                variants={staggerItem}
-                className="group flex flex-col items-start"
-              >
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-primary group-hover:scale-105 transition-transform duration-300">
-                  <item.icon className="size-5" />
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {[
+            {
+              step: '01',
+              icon: Compass,
+              title: 'Discover curated listings',
+              text: 'Filter upcoming Dhaka events by category, date, or BDT price range and inspect real-time remaining seat counts.',
+            },
+            {
+              step: '02',
+              icon: Ticket,
+              title: 'Reserve seats in seconds',
+              text: 'Select your ticket quantity, confirm your reservation in one click, and view your digital pass code anytime.',
+            },
+            {
+              step: '03',
+              icon: CheckCircle2,
+              title: 'Attend & share feedback',
+              text: 'Show your pass from your dashboard at the venue and leave an honest verified review afterward.',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="flex flex-col justify-between rounded-[20px] border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_10px_rgba(20,18,31,0.03)]"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-[#6C3CE9]/10 text-[#6C3CE9]">
+                    <item.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-[#C23B1E]">
+                    {item.step}
+                  </span>
                 </div>
-                <h3 className="mt-6 text-xl font-bold text-white">{item.title}</h3>
-                <p className="mt-3 leading-relaxed text-zinc-400">{item.text}</p>
-              </motion.div>
-            ))}
-          </motion.div>
+                <h3 className="mt-5 font-display text-xl font-bold text-[#14121F]">
+                  {item.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#5C596E]">
+                  {item.text}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Popular Organizers */}
-      <motion.section 
-        variants={fadeInUp}
-        initial="initial"
-        whileInView="whileInView"
-        viewport={{ once: true, margin: "-100px" }}
-        className="w-full bg-[#161624] border-b border-white/5 py-16 lg:py-24"
-      >
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <PopularOrganizers />
+      {/* Real Organizers (shown only when real events exist) */}
+      {realOrganizers.length > 0 && (
+        <section className="border-t border-[#E8E5DF] bg-white py-16 lg:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <PopularOrganizers organizers={realOrganizers} />
+          </div>
+        </section>
+      )}
+
+      {/* Trust & Why Eventify Section (replaces fake testimonials) */}
+      <section className="border-t border-[#E8E5DF] bg-[#FAF9F7] py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+                Built for trust
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+                Transparent ticketing without the clutter.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#5C596E]">
+                No surprise currency conversions, no guesswork on seat availability, and direct tools for both Dhaka attendees and local organizers.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  title: 'Clear BDT pricing',
+                  desc: 'Every ticket price is shown upfront in ৳ BDT, with free events clearly marked Free.',
+                },
+                {
+                  title: 'Live seat inventory',
+                  desc: 'Seat availability updates automatically as bookings are confirmed or cancelled.',
+                },
+                {
+                  title: 'Flexible cancellations',
+                  desc: 'Cancel active reservations right from your dashboard with instant seat restoration.',
+                },
+                {
+                  title: 'Organizer workspace',
+                  desc: 'Publish events, track revenue in BDT, and monitor attendee bookings in one dashboard.',
+                },
+              ].map((pillar) => (
+                <div
+                  key={pillar.title}
+                  className="rounded-2xl border border-[#E8E5DF] bg-white p-5 shadow-[0_2px_8px_rgba(20,18,31,0.02)]"
+                >
+                  <div className="flex items-center gap-2 text-[#6C3CE9]">
+                    <ShieldCheck className="size-4.5 shrink-0" aria-hidden="true" />
+                    <h3 className="font-display text-base font-bold text-[#14121F]">
+                      {pillar.title}
+                    </h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-[#5C596E]">
+                    {pillar.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* FAQ Section */}
-      <motion.section 
-        variants={fadeInUp}
-        initial="initial"
-        whileInView="whileInView"
-        viewport={{ once: true, margin: "-100px" }}
-        className="w-full bg-[#07070b] border-b border-white/5 py-16 lg:py-24"
-      >
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <FAQSection />
-        </div>
-      </motion.section>
-
-      {/* Newsletter / Call To Action banner */}
-      <section className="w-full bg-[#161624] border-b border-white/5 py-16 lg:py-24">
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.97, y: 15 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            whileHover={{ y: -4 }}
-            className="relative overflow-hidden rounded-3xl border border-white/5 bg-gradient-to-r from-primary/10 via-background/40 to-transparent px-10 py-20 sm:px-20 sm:py-24 shadow-2xl hover:shadow-[0_12px_40px_rgba(168,85,247,0.06)] transition-all duration-500"
-          >
-            <div className="absolute inset-0 bg-background/10 backdrop-blur-3xl -z-10" />
-            <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center relative z-10">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-                  Your calendar called
-                </p>
-                <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl text-white">
-                  Make room for something good.
-                </h2>
-              </div>
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Link href="/events">
-                  <Button size="lg" className="relative overflow-hidden bg-gradient-to-r from-primary to-fuchsia-500 font-semibold shadow-[0_4px_20px_rgba(168,85,247,0.3)] transition-all duration-300 hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] hover:brightness-110">
-                    Browse all events <ArrowRight data-icon="inline-end" className="size-4 ml-1" />
-                  </Button>
-                </Link>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <FAQSection />
       </section>
 
-      {/* Testimonials */}
-      <section className="w-full bg-[#07070b] py-20 lg:py-28">
-        <div className="mx-auto max-w-[80%] px-5 lg:px-8">
-          <motion.div
-            variants={fadeInUp}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-          >
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-              Good words from good people
+      {/* Clean Call-to-Action Banner */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="flex flex-col items-start justify-between gap-8 rounded-[24px] bg-[#14121F] px-8 py-12 text-white shadow-[0_24px_60px_-20px_rgba(20,18,31,0.35)] sm:px-12 sm:py-14 md:flex-row md:items-center">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6B4A]">
+              Hosting in Dhaka?
             </p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl text-white">
-              What attendees say
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Launch your next event and sell tickets in minutes.
             </h2>
-          </motion.div>
-          
-          <motion.div 
-            variants={staggerContainer}
-            initial="initial"
-            whileInView="whileInView"
-            viewport={{ once: true, margin: "-100px" }}
-            className="mt-10 grid gap-6 md:grid-cols-2"
-          >
-            {testimonials.map((item) => (
-              <motion.div 
-                key={item.name} 
-                variants={staggerItem}
-                whileHover={{ y: -6, scale: 1.015 }}
-                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className="backdrop-blur-md bg-[#0c0a18]/45 border border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:border-primary/30 hover:shadow-[0_12px_40px_rgba(168,85,247,0.12)] p-8 rounded-2xl flex flex-col justify-between h-full"
+            <p className="mt-3 text-sm leading-relaxed text-zinc-300 sm:text-base">
+              Join as an organizer to publish listings, set seat capacity, and track reservations in real time.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link href="/events">
+              <Button
+                variant="outline"
+                size="lg"
+                className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               >
-                <p className="text-lg leading-relaxed text-zinc-300 italic font-sans">
-                  “{item.quote}”
-                </p>
-                <footer className="mt-8 flex items-center gap-3 border-t border-white/5 pt-4">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary border border-primary/20 font-bold text-xs">
-                    {item.name[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{item.name}</p>
-                    <p className="text-xs text-zinc-400 font-sans">{item.role}</p>
-                  </div>
-                </footer>
-              </motion.div>
-            ))}
-          </motion.div>
+                Explore events
+              </Button>
+            </Link>
+            <Link href="/register">
+              <Button size="lg">
+                Start hosting
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
     </main>

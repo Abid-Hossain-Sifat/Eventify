@@ -1,342 +1,261 @@
-'use client'
+import type { Metadata } from 'next'
+import EventsExplorerClient, { type ActiveEventFilters } from '@/components/events/EventsExplorerClient'
+import {
+  fetchAllEventsServer,
+  fetchCategoriesServer,
+  fetchEventsServer,
+  SEEDED_CATEGORIES_FALLBACK,
+} from '@/lib/server-api'
+import type { EventItem } from '@/lib/types'
 
-import { useState, useEffect, Suspense } from 'react'
-import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import EventCard from '@/components/EventCard'
-import SearchBar from '@/components/SearchBar'
-import { EventItem } from '@/lib/types'
-import { motion, Variants, AnimatePresence } from 'framer-motion'
-import { getEvents, getCategories, GetEventsParams } from '@/lib/data'
+export const dynamic = 'force-dynamic'
 
-const staggerContainer: Variants = {
-  initial: {},
-  animate: {
-    transition: {
-      staggerChildren: 0.05
+const PAGE_SIZE = 12
+
+type EventsSearchParams = Promise<{
+  category?: string
+  search?: string
+  sort?: string
+  price?: string
+  date?: string
+  organizerId?: string
+  page?: string
+}>
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: EventsSearchParams
+}): Promise<Metadata> {
+  const sp = await searchParams
+  const category = sp.category
+  const search = sp.search
+
+  if (search) {
+    return {
+      title: `Search: ${search} — Events in Dhaka`,
+      description: `Browse Dhaka events matching "${search}" on Eventify.`,
     }
+  }
+  if (category && category !== 'All') {
+    const label = category
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+    return {
+      title: `${label} Events in Dhaka`,
+      description: `Explore upcoming ${label.toLowerCase()} experiences and book seats in BDT on Eventify.`,
+    }
+  }
+  return {
+    title: 'All Events in Dhaka',
+    description:
+      'Search and filter upcoming concerts, tech events, workshops, and community gatherings across Dhaka in BDT.',
   }
 }
 
-const staggerItem: Variants = {
-  initial: { opacity: 0, y: 15 },
-  animate: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.4, ease: "easeOut" }
+function mapSortToApi(sort: string): { sortBy: string; order: 'asc' | 'desc' } {
+  switch (sort) {
+    case 'date-desc':
+      return { sortBy: 'eventDate', order: 'desc' }
+    case 'price-asc':
+      return { sortBy: 'price', order: 'asc' }
+    case 'price-desc':
+      return { sortBy: 'price', order: 'desc' }
+    case 'popular':
+      return { sortBy: 'availableSeats', order: 'asc' }
+    case 'date-asc':
+    default:
+      return { sortBy: 'eventDate', order: 'asc' }
   }
 }
 
-function EventsPageContent() {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+function applyClientSideSupplementalFilters(
+  events: EventItem[],
+  priceFilter: string,
+  dateFilter: string,
+  sort: string
+): EventItem[] {
+  const now = new Date()
+  const nowMs = now.getTime()
+  const weekMs = nowMs + 7 * 24 * 60 * 60 * 1000
+  const monthMs = nowMs + 30 * 24 * 60 * 60 * 1000
 
-  const currentCategory = searchParams.get('category') || 'All'
-  const currentSearch = searchParams.get('search') || ''
+  const filtered = events.filter((ev) => {
+    if (priceFilter === 'free' && ev.price > 0) return false
+    if (priceFilter === 'paid' && ev.price <= 0) return false
+    if (priceFilter === 'under-1000' && (ev.price <= 0 || ev.price >= 1000)) return false
 
-  const [events, setEvents] = useState<EventItem[]>([])
-  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([])
-  const [initialLoading, setInitialLoading] = useState(true)
-  const [refetching, setRefetching] = useState(false)
-  const [hasServerError, setHasServerError] = useState(false)
-  const [retryTrigger, setRetryTrigger] = useState(0)
+    const evMs = new Date(ev.eventDate).getTime()
+    if (dateFilter === 'upcoming' && evMs < nowMs) return false
+    if (dateFilter === 'this-week' && (evMs < nowMs || evMs > weekMs)) return false
+    if (dateFilter === 'this-month' && (evMs < nowMs || evMs > monthMs)) return false
 
-  // Local search input state (for instant visual typing feedback)
-  const [query, setQuery] = useState(currentSearch)
+    return true
+  })
 
-  // Sync local query input with search param changes (e.g. browser navigation)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQuery(currentSearch)
-  }, [currentSearch])
-
-  // Debounce and sync search query to URL params
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      const params = new URLSearchParams(searchParams.toString())
-      if (query.trim() === '') {
-        params.delete('search')
-      } else {
-        params.set('search', query.trim())
-      }
-      router.push(`${pathname}?${params.toString()}`, { scroll: false })
-    }, 450)
-
-    return () => clearTimeout(handler)
-  }, [query, router, pathname, searchParams])
-
-  // Set category selection in URL params
-  const handleCategorySelect = (newCat: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (newCat === 'All') {
-      params.delete('category')
-    } else {
-      params.set('category', newCat)
-    }
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+  if (sort === 'popular') {
+    filtered.sort((a, b) => {
+      const aBooked = Math.max(0, a.totalSeats - a.availableSeats)
+      const bBooked = Math.max(0, b.totalSeats - b.availableSeats)
+      if (bBooked !== aBooked) return bBooked - aBooked
+      return new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime()
+    })
+  } else if (sort === 'price-asc') {
+    filtered.sort((a, b) => a.price - b.price)
+  } else if (sort === 'price-desc') {
+    filtered.sort((a, b) => b.price - a.price)
+  } else if (sort === 'date-desc') {
+    filtered.sort(
+      (a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime()
+    )
+  } else {
+    filtered.sort(
+      (a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime()
+    )
   }
 
-  // Fetch categories list once on mount
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const data = await getCategories()
-        if (data && data.success) {
-          setCategories(data.data || [])
-        }
-      } catch (err) {
-        console.error("Error loading categories:", err)
-      }
-    }
-    fetchCategories()
-  }, [])
+  return filtered
+}
 
-  // Fetch filtered events when category, search query, or retry trigger changes
-  useEffect(() => {
-    const fetchEvents = async () => {
-      if (initialLoading) {
-        // Full page skeleton shown on mount
-      } else {
-        setRefetching(true)
-      }
-      setHasServerError(false)
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: EventsSearchParams
+}) {
+  const sp = await searchParams
 
-      try {
-        const params: GetEventsParams = {}
-        if (currentCategory !== 'All') {
-          params.category = currentCategory
-        }
-        if (currentSearch.trim() !== '') {
-          params.search = currentSearch.trim()
-        }
-        const data = await getEvents(params)
-        if (data && data.success) {
-          setEvents(data.data || [])
-        } else {
-          setHasServerError(true)
-        }
-      } catch (err) {
-        console.error("Error loading events:", err)
-        setHasServerError(true)
-      } finally {
-        setInitialLoading(false)
-        setRefetching(false)
-      }
-    }
+  const filters: ActiveEventFilters = {
+    category: sp.category || 'All',
+    search: sp.search || '',
+    sort: sp.sort || 'date-asc',
+    price: sp.price || 'all',
+    date: sp.date || 'all',
+    organizerId: sp.organizerId || '',
+    page: Math.max(1, parseInt(sp.page || '1', 10) || 1),
+  }
 
-    fetchEvents()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentCategory, currentSearch, retryTrigger])
+  const { sortBy, order } = mapSortToApi(filters.sort)
+  const needsAllEventsPass =
+    filters.price !== 'all' || filters.date !== 'all' || filters.sort === 'popular'
 
-  if (initialLoading) {
+  const catsPromise = fetchCategoriesServer(60)
+
+  let events: EventItem[] = []
+  let totalEvents = 0
+  let totalPages = 0
+  let hasError = false
+
+  if (needsAllEventsPass) {
+    const [catsRes, allRes] = await Promise.all([
+      catsPromise,
+      fetchAllEventsServer(
+        {
+          category: filters.category !== 'All' ? filters.category : undefined,
+          search: filters.search.trim() || undefined,
+          organizerId: filters.organizerId || undefined,
+          sortBy,
+          order,
+        },
+        0
+      ),
+    ])
+
+    hasError = !allRes.ok
+    const processed = applyClientSideSupplementalFilters(
+      allRes.events,
+      filters.price,
+      filters.date,
+      filters.sort
+    )
+    totalEvents = processed.length
+    totalPages = Math.ceil(totalEvents / PAGE_SIZE)
+    const safePage = totalPages > 0 ? Math.min(filters.page, totalPages) : 1
+    const startIdx = (safePage - 1) * PAGE_SIZE
+    events = processed.slice(startIdx, startIdx + PAGE_SIZE)
+    filters.page = safePage
+
+    const categories =
+      catsRes.categories.length > 0 ? catsRes.categories : SEEDED_CATEGORIES_FALLBACK
+    const organizerName = events[0]?.organizer?.name || null
+
     return (
-      <>
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">The good stuff</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl text-white">Find your next favorite thing.</h1>
-          <p className="mt-5 text-lg leading-7 text-muted-foreground font-sans">
-            Curated gatherings, big ideas, and little reasons to get out there.
+      <main className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <header className="mb-8 max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+            Dhaka Event Directory
           </p>
-        </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="animate-pulse rounded-2xl bg-[#0c0a18]/45 border border-white/5 h-[380px] flex flex-col p-6 gap-4">
-              <div className="bg-white/5 rounded-xl aspect-[1.5] w-full" />
-              <div className="h-4 bg-white/5 rounded w-1/3" />
-              <div className="h-6 bg-white/5 rounded w-3/4" />
-              <div className="h-4 bg-white/5 rounded w-1/2 mt-auto" />
-            </div>
-          ))}
-        </div>
-      </>
-    )
-  }
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-5xl">
+            Find your next experience.
+          </h1>
+          <p className="mt-3 text-base text-[#5C596E]">
+            Browse concerts, workshops, tech summits, and weekend gatherings across Dhaka with real-time seat availability.
+          </p>
+        </header>
 
-  if (hasServerError && events.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <h2 className="text-2xl font-bold text-rose-400">Something went wrong</h2>
-        <p className="mt-2 text-zinc-400 font-sans text-center max-w-md">Failed to connect to the server. Please check your connection and try again.</p>
-        <button 
-          onClick={() => setRetryTrigger(prev => prev + 1)} 
-          className="mt-6 px-4 py-2 bg-primary text-white rounded-xl font-semibold hover:brightness-110 transition-all cursor-pointer"
-        >
-          Try Again
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <>
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-2xl"
-      >
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">The good stuff</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl text-white">Find your next favorite thing.</h1>
-        <p className="mt-5 text-lg leading-7 text-muted-foreground font-sans">
-          Curated gatherings, big ideas, and little reasons to get out there.
-        </p>
-      </motion.div>
-      
-      <motion.div 
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1, duration: 0.4 }}
-        className="mt-10"
-      >
-        <SearchBar 
-          query={query} 
-          setQuery={setQuery} 
-          category={currentCategory} 
-          setCategory={handleCategorySelect} 
-          categoriesList={categories} 
+        <EventsExplorerClient
+          events={events}
+          categories={categories}
+          totalEvents={totalEvents}
+          currentPage={filters.page}
+          totalPages={totalPages}
+          hasError={hasError}
+          filters={filters}
+          organizerName={organizerName}
         />
-      </motion.div>
-      
-      <motion.div 
-        variants={staggerContainer}
-        initial="initial"
-        animate="animate"
-        className="mt-8 flex flex-wrap gap-2"
-      >
-        <motion.button
-          key="All"
-          variants={staggerItem}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => handleCategorySelect('All')}
-          className={`rounded-full px-4 py-2 text-sm transition-colors cursor-pointer ${
-            currentCategory === 'All'
-              ? 'bg-foreground text-background font-semibold'
-              : 'bg-muted text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          All
-        </motion.button>
-        {categories.map((item) => (
-          <motion.button
-            key={item.id}
-            variants={staggerItem}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => handleCategorySelect(item.slug)}
-            className={`rounded-full px-4 py-2 text-sm transition-colors cursor-pointer ${
-              currentCategory === item.slug
-                ? 'bg-foreground text-background font-semibold'
-                : 'bg-muted text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {item.name}
-          </motion.button>
-        ))}
-      </motion.div>
-      
-      {refetching ? (
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="animate-pulse rounded-2xl bg-[#0c0a18]/45 border border-white/5 h-[380px] flex flex-col p-6 gap-4">
-              <div className="bg-white/5 rounded-xl aspect-[1.5] w-full" />
-              <div className="h-4 bg-white/5 rounded w-1/3" />
-              <div className="h-6 bg-white/5 rounded w-3/4" />
-              <div className="h-4 bg-white/5 rounded w-1/2 mt-auto" />
-            </div>
-          ))}
-        </div>
-      ) : hasServerError ? (
-        <div className="mt-10 flex flex-col items-center justify-center p-16 rounded-2xl border border-white/5 bg-[#0c0a18]/45">
-          <h2 className="text-xl font-bold text-rose-400">Something went wrong</h2>
-          <p className="mt-2 text-zinc-400 font-sans text-center max-w-md">Failed to load filtered events. Please try again.</p>
-          <button 
-            onClick={() => setRetryTrigger(prev => prev + 1)} 
-            className="mt-4 px-4 py-2 bg-primary text-white rounded-xl font-semibold hover:brightness-110 transition-all cursor-pointer"
-          >
-            Try Again
-          </button>
-        </div>
-      ) : (
-        <>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="mt-10 flex items-center justify-between"
-          >
-            <p className="text-sm text-muted-foreground font-sans">
-              <span className="font-semibold text-foreground">{events.length}</span> experiences found
-            </p>
-          </motion.div>
-          
-          <AnimatePresence mode="wait">
-            {events.length ? (
-              <motion.div 
-                key={currentCategory + '-' + currentSearch}
-                variants={staggerContainer}
-                initial="initial"
-                animate="animate"
-                exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {events.map((event) => (
-                  <motion.div key={event.id} variants={staggerItem}>
-                    <EventCard event={event} />
-                  </motion.div>
-                ))}
-              </motion.div>
-            ) : (
-              <motion.div 
-                key="empty-state"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                className="mt-10 rounded-2xl border border-dashed border-border p-16 text-center"
-              >
-                <h2 className="text-xl font-semibold text-white">
-                  No events found
-                </h2>
-                <p className="mt-2 text-muted-foreground font-sans">
-                  Try another search or category.
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </>
-      )}
-    </>
-  )
-}
+      </main>
+    )
+  }
 
-export default function EventsPage() {
+  const [catsRes, pageRes] = await Promise.all([
+    catsPromise,
+    fetchEventsServer(
+      {
+        category: filters.category !== 'All' ? filters.category : undefined,
+        search: filters.search.trim() || undefined,
+        organizerId: filters.organizerId || undefined,
+        page: filters.page,
+        limit: PAGE_SIZE,
+        sortBy,
+        order,
+      },
+      0
+    ),
+  ])
+
+  hasError = !pageRes.ok
+  events = pageRes.events
+  totalEvents = pageRes.pagination.totalEvents ?? events.length
+  totalPages = pageRes.pagination.totalPages ?? (events.length > 0 ? 1 : 0)
+
+  const categories =
+    catsRes.categories.length > 0 ? catsRes.categories : SEEDED_CATEGORIES_FALLBACK
+  const organizerName = events[0]?.organizer?.name || null
+
   return (
-    <main className="mx-auto max-w-[80%] py-14 lg:py-20 px-5 lg:px-8">
-      <Suspense fallback={
-        <>
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">The good stuff</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl text-white">Find your next favorite thing.</h1>
-            <p className="mt-5 text-lg leading-7 text-muted-foreground font-sans">
-              Curated gatherings, big ideas, and little reasons to get out there.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="animate-pulse rounded-2xl bg-[#0c0a18]/45 border border-white/5 h-[380px] flex flex-col p-6 gap-4">
-                <div className="bg-white/5 rounded-xl aspect-[1.5] w-full" />
-                <div className="h-4 bg-white/5 rounded w-1/3" />
-                <div className="h-6 bg-white/5 rounded w-3/4" />
-                <div className="h-4 bg-white/5 rounded w-1/2 mt-auto" />
-              </div>
-            ))}
-          </div>
-        </>
-      }>
-        <EventsPageContent />
-      </Suspense>
+    <main className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <header className="mb-8 max-w-2xl">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+          Dhaka Event Directory
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-5xl">
+          Find your next experience.
+        </h1>
+        <p className="mt-3 text-base text-[#5C596E]">
+          Browse concerts, workshops, tech summits, and weekend gatherings across Dhaka with real-time seat availability.
+        </p>
+      </header>
+
+      <EventsExplorerClient
+        events={events}
+        categories={categories}
+        totalEvents={totalEvents}
+        currentPage={filters.page}
+        totalPages={totalPages}
+        hasError={hasError}
+        filters={filters}
+        organizerName={organizerName}
+      />
     </main>
   )
 }
-
-

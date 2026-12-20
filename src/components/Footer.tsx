@@ -1,67 +1,52 @@
 'use client'
 
-import React, { useSyncExternalStore } from 'react'
+import React from 'react'
 import Link from 'next/link'
-import { Ticket, Mail, MapPin, Phone } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { usePathname } from 'next/navigation'
-
-const emptySubscribe = () => () => {}
-function useMounted() {
-  return useSyncExternalStore(emptySubscribe, () => true, () => false)
-}
+import { Mail, MapPin, Phone, ArrowUpRight } from 'lucide-react'
+import { BrandLogo } from '@/components/ui/BrandLogo'
+import type { Category } from '@/lib/types'
 
 const quickLinks = [
   { name: 'Home', href: '/' },
   { name: 'All Events', href: '/events' },
+  { name: 'Host an Event', href: '/register' },
   { name: 'Dashboard', href: '/dashboard' },
 ]
 
-const eventCategories = [
-  { name: 'Concerts', href: '/events?category=Concerts' },
-  { name: 'Sports', href: '/events?category=Sports' },
-  { name: 'Workshops', href: '/events?category=Workshops' },
-  { name: 'Conferences', href: '/events?category=Conferences' },
-]
-
-export default function Footer() {
-  const mounted = useMounted()
+export default function Footer({ categories }: { categories: Category[] }) {
   const pathname = usePathname()
 
   if (pathname.startsWith('/dashboard')) return null
 
+  const year = new Date().getFullYear()
+
   return (
-    <motion.footer 
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full border-t border-border bg-card text-card-foreground"
-    >
-      <div className="mx-auto max-w-[80%] pt-16 pb-8 px-5 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 items-start w-full">
-          {/* Logo & Description */}
+    <footer className="w-full border-t border-[#E8E5DF] bg-white text-[#14121F]">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand & Summary */}
           <div className="flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Ticket className="size-5" />
-              </span>
-              <span className="text-xl">
-                eventify<span className="text-primary">.</span>
-              </span>
+            <Link href="/" className="w-fit" aria-label="Eventify home">
+              <BrandLogo />
             </Link>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Discover and book tickets for the best events, concerts, workshops, and sports matches happening in your city.
+            <p className="text-sm leading-relaxed text-[#5C596E]">
+              Eventify helps people across Dhaka discover live music, tech talks, workshops, and community gatherings with transparent BDT pricing and instant digital passes.
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="flex flex-col gap-4">
-            <h4 className="text-sm font-semibold tracking-wider text-foreground">Quick Links</h4>
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#14121F]">
+              Explore
+            </h2>
             <ul className="flex flex-col gap-2.5 text-sm">
               {quickLinks.map((link) => (
                 <li key={link.name}>
-                  <Link href={link.href} className="text-muted-foreground hover:text-primary transition-colors">
+                  <Link
+                    href={link.href}
+                    className="text-[#5C596E] hover:text-[#6C3CE9] transition-colors"
+                  >
                     {link.name}
                   </Link>
                 </li>
@@ -69,48 +54,64 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Categories */}
+          {/* Real Categories */}
           <div className="flex flex-col gap-4">
-            <h4 className="text-sm font-semibold tracking-wider text-foreground">Categories</h4>
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#14121F]">
+              Categories
+            </h2>
             <ul className="flex flex-col gap-2.5 text-sm">
-              {eventCategories.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-muted-foreground hover:text-primary transition-colors">
-                    {link.name}
+              {categories.map((cat) => (
+                <li key={cat.id}>
+                  <Link
+                    href={`/events?category=${encodeURIComponent(cat.slug)}`}
+                    className="text-[#5C596E] hover:text-[#6C3CE9] transition-colors"
+                  >
+                    {cat.name}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact & Newsletter */}
+          {/* Dhaka Contact */}
           <div className="flex flex-col gap-4">
-            <h4 className="text-sm font-semibold tracking-wider text-foreground">Stay Connected</h4>
-            <div className="flex flex-col gap-3 text-sm text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <Mail className="size-4 text-primary" /> support@eventify.com
-              </span>
-              <span className="flex items-center gap-2">
-                <MapPin className="size-4 text-primary" /> Riverfront Avenue, Austin, TX
-              </span>
-            </div>
-            <div className="mt-2 flex max-w-sm items-center gap-2 rounded-xl border border-border bg-background p-1">
-              <input
-                type="email"
-                placeholder="Enter email"
-                className="w-full bg-transparent px-3 py-1.5 text-xs outline-none"
-              />
-              <button className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-                Subscribe
-              </button>
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#14121F]">
+              Dhaka Office
+            </h2>
+            <div className="flex flex-col gap-3 text-sm text-[#5C596E]">
+              <p className="flex items-start gap-2.5 leading-relaxed">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                <span>House 24, Road 11, Banani, Dhaka 1213, Bangladesh</span>
+              </p>
+              <a
+                href="mailto:support@eventify.bd"
+                className="flex items-center gap-2.5 hover:text-[#6C3CE9] transition-colors"
+              >
+                <Mail className="size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                <span>support@eventify.bd</span>
+              </a>
+              <a
+                href="tel:+8801711000000"
+                className="flex items-center gap-2.5 hover:text-[#6C3CE9] transition-colors"
+              >
+                <Phone className="size-4 shrink-0 text-[#6C3CE9]" aria-hidden="true" />
+                <span>+880 1711-000000</span>
+              </a>
+              <Link
+                href="/events"
+                className="mt-1 inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-[#6C3CE9] hover:underline"
+              >
+                Browse upcoming events <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </div>
 
-        <div className="mt-16 border-t border-border/60 pt-8 text-center text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} Eventify. All rights reserved.</p>
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#E8E5DF] pt-8 text-xs text-[#5C596E] sm:flex-row">
+          <p>© {year} Eventify. All rights reserved.</p>
+          <p>Built for event discovery and ticket booking in Dhaka, Bangladesh.</p>
         </div>
       </div>
-    </motion.footer>
+    </footer>
   )
 }

@@ -1,45 +1,33 @@
-'use client'
-
-import Link from "next/link"
-import { ArrowLeft, Compass } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { motion } from "framer-motion"
+import Link from 'next/link'
+import { ArrowLeft, Compass } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-144px)] max-w-[80%] items-center justify-center py-20 text-center">
-      <motion.div
-        initial={{ opacity: 0, y: 25 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-      >
-        <motion.div 
-          animate={{ rotate: [0, 10, -10, 0] }}
-          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-          className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20 shadow-[0_0_20px_rgba(168,85,247,0.15)]"
-        >
-          <Compass className="size-8" />
-        </motion.div>
-        
-        <p className="mt-8 text-sm font-semibold uppercase tracking-[0.16em] text-primary">404</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white">This page wandered off.</h1>
-        <p className="mx-auto mt-4 max-w-md text-muted-foreground font-sans">
-          We could not find what you were looking for, but there is plenty more to discover.
-        </p>
-        
-        <motion.div 
-          className="mt-8 inline-block"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <Link href="/">
-            <Button className="cursor-pointer">
-              <ArrowLeft data-icon="inline-start" />
-              Back to home
-            </Button>
-          </Link>
-        </motion.div>
-      </motion.div>
+    <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="flex size-16 items-center justify-center rounded-2xl bg-[#6C3CE9]/10 text-[#6C3CE9]">
+        <Compass className="size-8" aria-hidden="true" />
+      </div>
+      <p className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+        404 · Page not found
+      </p>
+      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+        This page wandered off.
+      </h1>
+      <p className="mt-3 text-sm leading-relaxed text-[#5C596E]">
+        We could not find the page you requested, but there are plenty of experiences waiting in Dhaka.
+      </p>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <Link href="/">
+          <Button>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Back to home
+          </Button>
+        </Link>
+        <Link href="/events">
+          <Button variant="outline">Browse events</Button>
+        </Link>
+      </div>
     </main>
   )
 }

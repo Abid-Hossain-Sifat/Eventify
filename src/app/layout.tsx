@@ -1,50 +1,69 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
+import { Providers } from '@/components/Providers'
+import { fetchCategoriesServer, fetchEventsServer, SEEDED_CATEGORIES_FALLBACK } from '@/lib/server-api'
 import './globals.css'
 
-import { AuthProvider } from '@/context/AuthContext'
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-const space = Space_Grotesk({ subsets: ['latin'], variable: '--font-space' })
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: 'Eventify — Find your next favorite thing',
-  description: 'Discover events and make memories that last a lifetime.',
+  title: {
+    default: 'Eventify — Discover & Book Experiences in Dhaka',
+    template: '%s | Eventify',
+  },
+  description:
+    'Discover curated concerts, tech conferences, workshops, and cultural experiences across Dhaka, Bangladesh. Reserve seats transparently in BDT.',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    siteName: 'Eventify',
+    title: 'Eventify — Discover & Book Experiences in Dhaka',
+    description:
+      'Discover curated concerts, tech conferences, workshops, and cultural experiences across Dhaka, Bangladesh.',
+  },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const [catsRes, eventsRes] = await Promise.all([
+    fetchCategoriesServer(60),
+    fetchEventsServer({ page: 1, limit: 100 }, 60),
+  ])
+
+  const liveCategories = catsRes.categories.length > 0 ? catsRes.categories : SEEDED_CATEGORIES_FALLBACK
+  const activeSlugs = new Set(
+    eventsRes.events.map((ev) => ev.category?.slug).filter((slug): slug is string => Boolean(slug))
+  )
+
+  const footerCategories =
+    activeSlugs.size > 0
+      ? liveCategories.filter((cat) => activeSlugs.has(cat.slug)).slice(0, 6)
+      : liveCategories.slice(0, 6)
+
   return (
-    <html lang="en" className="bg-background">
-      <body className={`${inter.variable} ${space.variable} font-sans min-h-screen flex flex-col`}>
-        <AuthProvider>
+    <html lang="en" className="bg-[#FAF9F7] text-[#14121F]">
+      <body className={`${inter.variable} ${jakarta.variable} font-sans min-h-screen flex flex-col bg-[#FAF9F7] text-[#14121F]`}>
+        <Providers>
           <Header />
-          <div className="flex-1">
-            {children}
-          </div>
-          <Footer />
-          <ToastContainer 
-            position="top-right"
-            autoClose={3000}
-            hideProgressBar={false}
-            newestOnTop={false}
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="dark"
-            toastClassName="!bg-[#0c0a1a]/95 !backdrop-blur-md !border !border-primary/30 !text-white !rounded-2xl !shadow-[0_8px_32px_rgba(168,85,247,0.15)] !font-sans [&_div]:!text-sm [&_div]:!text-zinc-200"
-            progressClassName="!bg-gradient-to-r !from-primary !to-fuchsia-500"
-          />
-        </AuthProvider>
+          <div className="flex-1 flex flex-col">{children}</div>
+          <Footer categories={footerCategories.length > 0 ? footerCategories : liveCategories.slice(0, 6)} />
+        </Providers>
       </body>
     </html>
   )

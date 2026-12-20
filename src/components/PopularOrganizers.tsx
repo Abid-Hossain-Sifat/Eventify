@@ -1,78 +1,75 @@
-'use client'
+import Link from 'next/link'
+import { ArrowUpRight } from 'lucide-react'
 
-import { ArrowUpRight } from "lucide-react"
-import { motion, Variants } from "framer-motion"
-
-const organizers = [
-  { name: "Future Labs", events: "24 events", initials: "FL" },
-  { name: "Sound & City", events: "18 events", initials: "SC" },
-  { name: "Good Company", events: "12 events", initials: "GC" },
-  { name: "Design Assembly", events: "31 events", initials: "DA" },
-]
-
-const containerVariants: Variants = {
-  initial: {},
-  whileInView: {
-    transition: {
-      staggerChildren: 0.08
-    }
-  }
+export interface RealOrganizerSummary {
+  id: string
+  name: string
+  eventCount: number
 }
 
-const itemVariants: Variants = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: "easeOut" }
-  }
-}
+export function PopularOrganizers({
+  organizers,
+}: {
+  organizers: RealOrganizerSummary[]
+}) {
+  if (organizers.length === 0) return null
 
-export function PopularOrganizers() {
+  const getInitials = (name: string) =>
+    name
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'O'
+
   return (
     <div>
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">People behind the moments</p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl text-white">Popular organizers</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6C3CE9]">
+            Hosts in Dhaka
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#14121F] sm:text-4xl">
+            Organizers behind the scenes
+          </h2>
         </div>
-        <motion.div 
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="size-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
+        <Link
+          href="/events"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6C3CE9] hover:underline"
         >
-          <ArrowUpRight className="size-5" />
-        </motion.div>
+          Browse all events <ArrowUpRight className="size-4" aria-hidden="true" />
+        </Link>
       </div>
-      
-      <motion.div 
-        variants={containerVariants}
-        initial="initial"
-        whileInView="whileInView"
-        viewport={{ once: true, margin: "-100px" }}
-        className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
-      >
+
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {organizers.map((organizer) => (
-          <motion.div 
-            key={organizer.name} 
-            variants={itemVariants}
-            whileHover={{ y: -6, scale: 1.02 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="flex flex-col gap-4 border border-white/5 bg-white/[0.02] rounded-2xl p-6 hover:border-primary/30 hover:bg-white/[0.05] hover:shadow-[0_8px_30px_rgba(168,85,247,0.06)] group cursor-pointer"
+          <Link
+            key={organizer.id}
+            href={`/events?organizerId=${encodeURIComponent(organizer.id)}`}
+            className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E8E5DF] bg-white p-6 shadow-[0_2px_8px_rgba(20,18,31,0.02)] transition-all duration-200 hover:-translate-y-1 hover:border-[#6C3CE9]/35 hover:shadow-[0_14px_30px_-12px_rgba(20,18,31,0.12)]"
           >
             <div className="flex items-center justify-between">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 font-bold text-primary border border-primary/20 shadow-[0_0_12px_rgba(168,85,247,0.15)] group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
-                {organizer.initials}
-              </div>
-              <ArrowUpRight className="size-4 text-zinc-600 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-[#6C3CE9]/10 font-display text-base font-extrabold text-[#6C3CE9] transition-colors group-hover:bg-[#6C3CE9] group-hover:text-white">
+                {getInitials(organizer.name)}
+              </span>
+              <ArrowUpRight
+                className="size-4 text-[#5C596E] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#6C3CE9]"
+                aria-hidden="true"
+              />
             </div>
+
             <div>
-              <h3 className="font-bold text-lg text-white group-hover:text-primary transition-colors">{organizer.name}</h3>
-              <p className="mt-1.5 text-xs font-semibold text-zinc-400 uppercase tracking-wider font-sans">{organizer.events}</p>
+              <h3 className="font-display text-lg font-bold text-[#14121F] group-hover:text-[#6C3CE9] transition-colors truncate">
+                {organizer.name}
+              </h3>
+              <p className="mt-1 text-xs font-medium text-[#5C596E]">
+                {organizer.eventCount} {organizer.eventCount === 1 ? 'live event' : 'live events'}
+              </p>
             </div>
-          </motion.div>
+          </Link>
         ))}
-      </motion.div>
+      </div>
     </div>
   )
 }

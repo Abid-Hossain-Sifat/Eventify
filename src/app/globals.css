@@ -1,69 +1,101 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-space);
-  
-  --color-background: oklch(0.04 0.01 270); /* Ultra dark deep purple-black */
-  --color-foreground: oklch(0.96 0.01 270);
-  
-  --color-card: oklch(0.08 0.015 270 / 0.5); /* Glassmorphic semi-transparent card */
-  --color-card-foreground: oklch(0.96 0.01 270);
-  
-  --color-primary: oklch(0.65 0.24 310); /* Neon violet-purple */
-  --color-primary-foreground: oklch(0.99 0.01 310);
-  
-  --color-secondary: oklch(0.12 0.02 270 / 0.7);
-  --color-secondary-foreground: oklch(0.92 0.01 270);
-  
-  --color-muted: oklch(0.1 0.015 270 / 0.8);
-  --color-muted-foreground: oklch(0.7 0.02 270);
-  
-  --color-border: oklch(0.18 0.02 270 / 0.4);
-  --color-input: oklch(0.1 0.02 270);
-  --radius: 1.25rem;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: #FAF9F7;
+  --color-foreground: #14121F;
+
+  --color-card: #FFFFFF;
+  --color-card-foreground: #14121F;
+
+  --color-primary: #6C3CE9;
+  --color-primary-foreground: #FFFFFF;
+
+  --color-accent: #FF6B4A;
+  --color-accent-foreground: #14121F;
+
+  --color-secondary: #F3F1EC;
+  --color-secondary-foreground: #14121F;
+
+  --color-muted: #F3F1EC;
+  --color-muted-foreground: #5C596E;
+
+  --color-border: #E8E5DF;
+  --color-input: #FFFFFF;
+  --color-ring: #6C3CE9;
+
+  --color-destructive: #DC2626;
+  --color-destructive-foreground: #FFFFFF;
+
+  --radius: 1rem;
 }
 
 * {
   border-color: var(--color-border);
 }
 
+html {
+  background-color: #FAF9F7;
+  color: #14121F;
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: var(--color-background);
-  background-image: 
-    radial-gradient(circle at 50% 0%, oklch(0.2 0.06 310 / 0.18), transparent 50%),
-    radial-gradient(circle at 0% 100%, oklch(0.15 0.05 200 / 0.08), transparent 45%),
-    radial-gradient(circle at 100% 80%, oklch(0.2 0.06 330 / 0.08), transparent 45%);
-  color: var(--color-foreground);
+  background-color: #FAF9F7;
+  color: #14121F;
   min-height: 100vh;
-  position: relative;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-space), sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-jakarta), var(--font-inter), sans-serif;
+  letter-spacing: -0.025em;
+  color: #14121F;
 }
-
-
 
 ::selection {
-  background: oklch(0.65 0.24 310 / 0.3);
-  color: oklch(0.99 0.01 310);
+  background: rgba(108, 60, 233, 0.16);
+  color: #14121F;
 }
 
-/* Global button and clickable cursors using Tailwind directives */
+/* Global accessible focus ring */
+:focus-visible {
+  outline: 2px solid #6C3CE9;
+  outline-offset: 2px;
+}
+
+/* Clickable cursor helpers */
 button,
 [role="button"],
 a.button,
 input[type="button"],
 input[type="submit"],
 input[type="reset"] {
-  @apply cursor-pointer;
+  cursor: pointer;
 }
 
 button:disabled,
 button[disabled],
 [role="button"][aria-disabled="true"],
 [disabled] {
-  @apply cursor-not-allowed;
+  cursor: not-allowed;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
